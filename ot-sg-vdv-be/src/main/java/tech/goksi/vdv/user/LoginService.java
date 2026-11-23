@@ -31,12 +31,19 @@ public class LoginService {
     if (user == null) {
       user = new AppUser(identity.subject(), identity.email(), displayName, UserRole.COORDINATOR, UserStatus.PENDING);
     } else {
-      user.updateIdentity(identity.subject(), identity.email(), displayName);
+      user.updateIdentity(identity.subject(), emailFor(user, identity.email()), displayName);
     }
     if (isBootstrap(identity.email())) {
       user.upgradeToBootstrapAdmin();
     }
     return repository.save(user);
+  }
+
+  /** Takes the new Google email unless another user row already holds it (unique index); then keeps the old one. */
+  private String emailFor(AppUser user, String newEmail) {
+    boolean takenByOther =
+        repository.findByEmailIgnoreCase(newEmail).filter(other -> !other.getId().equals(user.getId())).isPresent();
+    return takenByOther ? user.getEmail() : newEmail;
   }
 
   private boolean isBootstrap(String email) {

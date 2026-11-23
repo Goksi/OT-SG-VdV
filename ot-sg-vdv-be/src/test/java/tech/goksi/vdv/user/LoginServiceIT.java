@@ -99,6 +99,20 @@ class LoginServiceIT {
     assertThat(repository.count()).isEqualTo(1);
   }
 
+  /** Review finding: a Google email change onto an address another row holds must not break sign-in (500). */
+  @Test
+  void emailChangeToAddressHeldByAnotherUserKeepsOldEmail() {
+    AppUser a = repository.save(new AppUser("sub-a", "a@example.com", "A", UserRole.COORDINATOR, UserStatus.ACTIVE));
+    repository.save(new AppUser("sub-b", "b@example.com", "B", UserRole.COORDINATOR, UserStatus.ACTIVE));
+
+    AppUser user = loginService.login(new GoogleIdentity("sub-a", "B@example.com", "A New"));
+
+    assertThat(user.getId()).isEqualTo(a.getId());
+    AppUser stored = repository.findById(a.getId()).orElseThrow();
+    assertThat(stored.getEmail()).isEqualTo("a@example.com");
+    assertThat(stored.getDisplayName()).isEqualTo("A New");
+  }
+
   /** D34: no name claim → email local part. */
   @Test
   void missingNameUsesEmailLocalPart() {

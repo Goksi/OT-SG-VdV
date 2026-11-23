@@ -1,5 +1,6 @@
 package tech.goksi.vdv.auth;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -42,15 +43,21 @@ public class AuthController {
     this.users = users;
   }
 
+  /**
+   * Also renders the XSRF-TOKEN cookie: this endpoint is CSRF-exempt and the earlier anonymous /me was a 401, so
+   * without it the SPA's first POST after signing in (logout, approve) would have no token.
+   */
   @PostMapping("/google")
-  public ResponseEntity<MeResponse> google(@Valid @RequestBody GoogleLoginRequest request) {
+  public MeResponse google(
+      @Valid @RequestBody GoogleLoginRequest request, CsrfToken csrfToken, HttpServletResponse response) {
+    csrfToken.getToken();
     AppUser user = loginService.login(verifier.verify(request.credential()));
     if (user.getStatus() == UserStatus.SUSPENDED) {
       throw new ApiException(ErrorCode.ACCOUNT_SUSPENDED);
     }
-    return ResponseEntity.ok()
-        .header(HttpHeaders.SET_COOKIE, cookies.create(tokens.issue(user.getId())).toString())
-        .body(MeResponse.of(user));
+    // Added to the servlet response so it sits next to the XSRF-TOKEN cookie the CSRF filter writes.
+    response.addHeader(HttpHeaders.SET_COOKIE, cookies.create(tokens.issue(user.getId())).toString());
+    return MeResponse.of(user);
   }
 
   /** The SPA's first call; touching the CSRF token makes Spring write the readable XSRF-TOKEN cookie. */

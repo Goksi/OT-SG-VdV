@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { ApiError } from '@/lib/api'
+import { toast } from 'sonner'
+import { ApiError, errorMessage } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
 import type { MeResponse } from '@/types/api'
 import { authApi } from './api'
@@ -58,7 +59,9 @@ export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: authApi.logout,
-    // Even if the call fails (e.g. the session already expired), the user wanted out.
-    onSettled: () => signOutLocally(queryClient),
+    // Only once the server cleared the HttpOnly cookie; a 401 already signs out via onUnauthorized. Any other failure
+    // keeps the user signed in and says so, instead of hiding a session that is still alive.
+    onSuccess: () => signOutLocally(queryClient),
+    onError: (e) => toast.error(errorMessage(e)),
   })
 }
