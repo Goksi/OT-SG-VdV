@@ -8,13 +8,16 @@ import {
   TriangleAlertIcon,
 } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { strings } from "@/i18n/strings"
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
 
   return (
     <Sonner
       theme="light"
       className="toaster group"
+      containerAriaLabel={strings.common.notifications}
+      toastOptions={{ closeButtonAriaLabel: strings.common.closeNotification, ...toastOptions }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

@@ -7,6 +7,8 @@ import type { ErrorCode, FieldErrorCode } from '@/types/api'
 export const strings = {
   common: {
     close: 'Затвори',
+    notifications: 'Обавештења',
+    closeNotification: 'Затвори обавештење',
     save: 'Сачувај',
     retry: 'Покушај поново',
     loadError: 'Подаци се не могу учитати. Покушајте поново.',
