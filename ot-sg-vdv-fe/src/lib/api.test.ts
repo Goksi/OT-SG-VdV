@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { api, ApiError, errorMessage, fieldErrorMessage, onUnauthorized } from './api'
+
+function problem(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/problem+json' },
+  })
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+const fetchMock = vi.fn<typeof fetch>()
+
+function lastHeaders(): Headers {
+  const init = fetchMock.mock.calls.at(-1)?.[1]
+  return new Headers(init?.headers)
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock)
+  document.cookie = 'XSRF-TOKEN=abc; path=/'
+})
+
+afterEach(() => {
+  fetchMock.mockReset()
+  vi.unstubAllGlobals()
+  onUnauthorized(null)
+  document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+})
+
+describe('api client', () => {
+  it('sendsXsrfHeaderOnPost', async () => {
+    fetchMock.mockResolvedValue(json({ ok: true }))
+
+    await api.post('/api/things', { a: 1 })
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/things')
+    expect(init?.method).toBe('POST')
+    expect(init?.credentials).toBe('same-origin')
+    expect(init?.body).toBe('{"a":1}')
+    expect(lastHeaders().get('X-XSRF-TOKEN')).toBe('abc')
+    expect(lastHeaders().get('Content-Type')).toBe('application/json')
+  })
+
+  it('noXsrfOnGet', async () => {
+    fetchMock.mockResolvedValue(json([]))
+
+    await api.get('/api/things', { status: 'ACTIVE', q: undefined, page: 0 })
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/things?status=ACTIVE&page=0')
+    expect(lastHeaders().has('X-XSRF-TOKEN')).toBe(false)
+  })
+
+  it('returnsParsedJsonAndUndefinedFor204', async () => {
+    fetchMock.mockResolvedValueOnce(json({ id: 7 }))
+    await expect(api.get<{ id: number }>('/api/x')).resolves.toEqual({ id: 7 })
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await expect(api.del('/api/x/7')).resolves.toBeUndefined()
+  })
+
+  it('throwsApiErrorWithCode', async () => {
+    fetchMock.mockResolvedValue(
+      problem(409, {
+        status: 409,
+        code: 'PHONE_TAKEN',
+        fieldErrors: [{ field: 'phone', code: 'PHONE_INVALID' }],
+      }),
+    )
+
+    const error = await api.put('/api/activists/1', {}).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 409,
+      code: 'PHONE_TAKEN',
+      fieldErrors: [{ field: 'phone', code: 'PHONE_INVALID' }],
+    })
+  })
+
+  it('nonProblemErrorIsUnknown', async () => {
+    fetchMock.mockResolvedValue(new Response('<html>Bad gateway</html>', { status: 502 }))
+
+    const error = await api.patch('/api/teams/1', {}).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 502, code: 'UNKNOWN', fieldErrors: [] })
+  })
+
+  it('401CallsUnauthorizedHandler', async () => {
+    const handler = vi.fn()
+    onUnauthorized(handler)
+    fetchMock.mockResolvedValue(problem(401, { status: 401, code: 'ACCOUNT_SUSPENDED' }))
+
+    await expect(api.get('/api/auth/me')).rejects.toBeInstanceOf(ApiError)
+
+    expect(handler).toHaveBeenCalledWith('ACCOUNT_SUSPENDED')
+  })
+})
+
+describe('error messages', () => {
+  it('errorMessageMapsCode', () => {
+    expect(errorMessage(new ApiError(409, 'PHONE_TAKEN', []))).toBe(
+      'Активиста са овим бројем телефона већ постоји.',
+    )
+  })
+
+  it('unknownCodeFallsBack', () => {
+    const fallback = 'Дошло је до грешке. Покушајте поново.'
+    expect(errorMessage(new ApiError(418, 'TEAPOT', []))).toBe(fallback)
+    expect(errorMessage(new TypeError('Failed to fetch'))).toBe(fallback)
+  })
+
+  it('fieldErrorMessageMapsCode', () => {
+    expect(fieldErrorMessage('REQUIRED')).toBe('Обавезно поље.')
+    expect(fieldErrorMessage('NOPE')).toBe('Дошло је до грешке. Покушајте поново.')
+  })
+})
