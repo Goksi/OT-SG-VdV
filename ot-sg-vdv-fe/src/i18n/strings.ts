@@ -14,6 +14,26 @@ export const strings = {
     loadError: 'Подаци се не могу учитати. Покушајте поново.',
     staleError: 'Освежавање није успело. Приказани подаци можда нису ажурни.',
   },
+  app: {
+    name: 'Од врата до врата',
+    org: 'Општински тим Стари град',
+    logoAlt: 'Студенти Старог града',
+    underConstruction: 'Ова страница је у изради.',
+  },
+  nav: {
+    label: 'Главна навигација',
+    activists: 'Активисти',
+    actions: 'Акције',
+    users: 'Корисници',
+    pendingCount: (n: number) => `На чекању: ${n}`,
+  },
+  auth: {
+    logout: 'Одјави се',
+    pendingBadge: 'Чека одобрење',
+    pendingText: 'Ваш налог чека одобрење администратора.',
+    checkAgain: 'Провери поново',
+    googleUnavailable: 'Пријава преко Google-а тренутно није доступна. Покушајте поново касније.',
+  },
   /** One message per backend ErrorCode (contract §C2), plus the UNKNOWN fallback. */
   errors: {
     INTERNAL: 'Дошло је до грешке на серверу. Покушајте поново.',
