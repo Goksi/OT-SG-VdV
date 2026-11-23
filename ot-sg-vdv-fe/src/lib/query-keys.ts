@@ -6,6 +6,8 @@ import type { ActionStatus, UserStatus } from '@/types/api'
  */
 export const queryKeys = {
   me: ['me'] as const,
+  /** Error code of the last forced sign-out (e.g. ACCOUNT_SUSPENDED), shown once on the login page. */
+  authNotice: ['authNotice'] as const,
   usersAll: ['users'] as const,
   users: (status?: UserStatus) => ['users', status ?? null] as const,
   activistsAll: ['activists'] as const,
