@@ -1,0 +1,85 @@
+# No service publishes a host port. Nginx Proxy Manager (on the external "nginx-proxy" network)
+# routes /api/ -> ot-sg-vdv-backend:8080 and everything else -> ot-sg-vdv-frontend:80.
+# See deploy/nginx-proxy-manager/README.md. Local development: docker-compose.dev.yml.
+# Service names equal the container names: Compose also registers each service name as a DNS alias
+# on every network, so a generic name like "backend" would collide with other stacks on nginx-proxy.
+name: ot-sg-vdv
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ot-sg-vdv-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ot-sg-vdv-internal
+
+  ot-sg-vdv-backend:
+    # CI pushes this tag; the Pi runs `pull` + `up --no-build`. Locally `up --build` builds and tags it.
+    image: ghcr.io/goksi/ot-sg-vdv-backend:${IMAGE_TAG:-latest}
+    build:
+      context: ./ot-sg-vdv-be
+      args:
+        # App version for backend and frontend, set by CI/CD; empty -> "develop".
+        BUILD_NUMBER: ${BUILD_NUMBER:-}
+    container_name: ot-sg-vdv-backend
+    restart: unless-stopped
+    environment:
+      # Container name, not "db": another stack's "db" on nginx-proxy would make the name ambiguous.
+      DB_HOST: ot-sg-vdv-db
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      APP_BOOTSTRAP_ADMIN_EMAIL: ${APP_BOOTSTRAP_ADMIN_EMAIL:?set APP_BOOTSTRAP_ADMIN_EMAIL in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - ot-sg-vdv-internal
+      - nginx-proxy
+
+  ot-sg-vdv-frontend:
+    image: ghcr.io/goksi/ot-sg-vdv-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ./ot-sg-vdv-fe
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+        BUILD_NUMBER: ${BUILD_NUMBER:-}
+    container_name: ot-sg-vdv-frontend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - nginx-proxy
+
+networks:
+  ot-sg-vdv-internal:
+    name: ot-sg-vdv-internal
+  nginx-proxy:
+    external: true
+
+volumes:
+  pgdata: {}

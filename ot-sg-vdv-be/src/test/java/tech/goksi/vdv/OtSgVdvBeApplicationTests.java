@@ -1,13 +1,11 @@
 package tech.goksi.vdv;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import tech.goksi.vdv.support.IntegrationTest;
 
-@SpringBootTest
+@IntegrationTest
 class OtSgVdvBeApplicationTests {
 
   @Test
-  void contextLoads() {
-  }
-
+  void contextLoads() {}
 }
