@@ -179,7 +179,7 @@ ImportPreview     { matched: [{ line, activist: ActivistRef, alreadySignedUp }],
   ```
 - **Local development** (prereqs: JDK 21, Node 24, Docker Desktop):
   1. `cp .env.example .env` and fill it. Google OAuth client of type *Web*, authorized JavaScript origins `http://localhost:5173` and `http://localhost`.
-  2. `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db`
+  2. `docker compose -f docker-compose.dev.yml up -d`
   3. Backend: `cd ot-sg-vdv-be && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
   4. Frontend: `cd ot-sg-vdv-fe && npm run dev` → http://localhost:5173
 - **Raspberry Pi (ot-sg-deploy):** slug `ot-sg-vdv`, Java package `tech.goksi.vdv`, domain placeholder `vdv.example.com`, public home page module on, Web Push off. `deploy.yml` builds linux/arm64 images on GitHub's native ARM runner (`ghcr.io/goksi/ot-sg-vdv-{backend,frontend}:<run>-<sha7>` + `:latest`) and deploys over SSH through the Cloudflare tunnel with `deploy.sh`. HTTPS terminates at the shared Nginx Proxy Manager (`/api/` → `ot-sg-vdv-backend:8080`, **no trailing slash**; rest → `ot-sg-vdv-frontend:80`; "Cache Assets" off). Google needs **no redirect URI**: add `https://<domain>` as an Authorized JavaScript origin and set the consent screen's App homepage to `https://<domain>/pocetna`.
