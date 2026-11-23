@@ -28,7 +28,7 @@ class SecurityRulesIT {
 
   static final String ME = "/api/auth/me";
   static final String COORDINATOR_API = "/api/activists/_probe";
-  static final String ADMIN_API = "/api/users/_probe";
+  static final String ADMIN_API = "/api/users";
 
   @Autowired MockMvc mvc;
   @Autowired TestSessions sessions;
