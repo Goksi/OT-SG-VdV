@@ -20,13 +20,13 @@ export const appRoutes: RouteObject[] = [
           </RequireActive>
         ),
         children: [
-          { index: true, element: <Navigate to="/activists" replace /> },
-          { path: '/activists', element: <Placeholder title={strings.nav.activists} /> },
-          { path: '/activists/:id', element: <Placeholder title={strings.nav.activists} /> },
-          { path: '/actions', element: <Placeholder title={strings.nav.actions} /> },
-          { path: '/actions/:id', element: <Placeholder title={strings.nav.actions} /> },
+          { index: true, element: <Navigate to="/aktivisti" replace /> },
+          { path: '/aktivisti', element: <Placeholder title={strings.nav.activists} /> },
+          { path: '/aktivisti/:id', element: <Placeholder title={strings.nav.activists} /> },
+          { path: '/akcije', element: <Placeholder title={strings.nav.actions} /> },
+          { path: '/akcije/:id', element: <Placeholder title={strings.nav.actions} /> },
           {
-            path: '/users',
+            path: '/korisnici',
             element: (
               <RequireAdmin>
                 <UsersPage />

@@ -12,7 +12,7 @@ export function PendingPage() {
   const logout = useLogout()
 
   if (me.data === null) return <Navigate to="/login" replace />
-  if (me.data?.status === 'ACTIVE') return <Navigate to="/activists" replace />
+  if (me.data?.status === 'ACTIVE') return <Navigate to="/aktivisti" replace />
 
   return (
     <AuthLayout>

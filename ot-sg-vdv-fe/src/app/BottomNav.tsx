@@ -13,9 +13,9 @@ export function BottomNav() {
   const pending = usePendingUserCount(isAdmin)
 
   const items: Item[] = [
-    { to: '/activists', label: strings.nav.activists, icon: Users },
-    { to: '/actions', label: strings.nav.actions, icon: CalendarDays },
-    ...(isAdmin ? [{ to: '/users', label: strings.nav.users, icon: ShieldCheck, count: pending }] : []),
+    { to: '/aktivisti', label: strings.nav.activists, icon: Users },
+    { to: '/akcije', label: strings.nav.actions, icon: CalendarDays },
+    ...(isAdmin ? [{ to: '/korisnici', label: strings.nav.users, icon: ShieldCheck, count: pending }] : []),
   ]
 
   return (

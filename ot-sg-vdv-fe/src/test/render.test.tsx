@@ -25,7 +25,7 @@ describe('renderWithProviders', () => {
   })
 
   it('leavesMeUnsetByDefault', () => {
-    const { queryClient } = renderWithProviders(<p>садржај</p>, { route: '/activists' })
+    const { queryClient } = renderWithProviders(<p>садржај</p>, { route: '/aktivisti' })
     expect(queryClient.getQueryState(queryKeys.me)).toBeUndefined()
   })
 })

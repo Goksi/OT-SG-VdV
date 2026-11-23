@@ -47,5 +47,5 @@ export function RequireActive({ children }: { children: ReactNode }) {
 
 /** Hides admin-only pages from coordinators (the backend enforces it anyway). */
 export function RequireAdmin({ children }: { children: ReactNode }) {
-  return useIsAdmin() ? <>{children}</> : <Navigate to="/activists" replace />
+  return useIsAdmin() ? <>{children}</> : <Navigate to="/aktivisti" replace />
 }

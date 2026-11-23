@@ -38,13 +38,13 @@ describe('route guards', () => {
   })
 
   it('pendingUserRedirectedToPending', async () => {
-    const { router } = renderApp('/activists', pending)
+    const { router } = renderApp('/aktivisti', pending)
     expect(await screen.findByText('Ваш налог чека одобрење администратора.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/pending')
   })
 
   it('anonymousRedirectedToLogin', async () => {
-    const { router } = renderApp('/actions', null)
+    const { router } = renderApp('/akcije', null)
     expect(await screen.findByText('Општински тим Стари град')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
   })
@@ -52,25 +52,25 @@ describe('route guards', () => {
   it('rootRedirectsToActivists', async () => {
     const { router } = renderApp('/', coordinator)
     expect(await screen.findByRole('heading', { level: 2, name: 'Активисти' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/activists')
+    expect(router.state.location.pathname).toBe('/aktivisti')
   })
 
   it('coordinatorBlockedFromUsers', async () => {
-    const { router } = renderApp('/users', coordinator)
+    const { router } = renderApp('/korisnici', coordinator)
     expect(await screen.findByRole('heading', { level: 2, name: 'Активисти' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/activists')
+    expect(router.state.location.pathname).toBe('/aktivisti')
   })
 
   it('activeUserOnLoginGoesToApp', async () => {
     const { router } = renderApp('/login', coordinator)
     expect(await screen.findByRole('heading', { level: 2, name: 'Активисти' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/activists')
+    expect(router.state.location.pathname).toBe('/aktivisti')
   })
 
   it('suspendedSessionShowsLoginWithMessage', async () => {
     // The admin's pending-users badge is the first API call; the backend answers it with a revoked session.
     vi.stubGlobal('fetch', vi.fn(async () => problem(401, 'ACCOUNT_SUSPENDED')))
-    const { router, queryClient } = renderApp('/activists', admin)
+    const { router, queryClient } = renderApp('/aktivisti', admin)
 
     expect(await screen.findByText('Ваш налог је суспендован.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')

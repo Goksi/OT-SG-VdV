@@ -26,7 +26,7 @@ export function LoginPage() {
     )
   }, [])
 
-  if (me?.status === 'ACTIVE') return <Navigate to="/activists" replace />
+  if (me?.status === 'ACTIVE') return <Navigate to="/aktivisti" replace />
   if (me?.status === 'PENDING') return <Navigate to="/pending" replace />
 
   const message = login.isError
