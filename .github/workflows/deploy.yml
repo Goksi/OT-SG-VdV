@@ -1,0 +1,159 @@
+name: Deploy to Raspberry Pi
+
+# Builds arm64 images, pushes them to private GHCR and swaps them into the running
+# ot-sg-vdv stack on the Raspberry Pi (SSH through a Cloudflare tunnel).
+# One-time setup (Pi user, Cloudflare Access, secrets): deploy/rpi/README.md
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+# Deploys run one after another; a running swap is never cancelled.
+concurrency:
+  group: deploy-rpi
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARED_VERSION: "2026.11.1"
+  CLOUDFLARED_SHA256: "744ce90be92adb361103d51c85f78646314c47e4a68bbaadfe12ab5acc16c9b6"
+
+jobs:
+  version:
+    name: Compute version, check secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: tag
+        run: echo "tag=${{ github.run_number }}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      # Fails before anything is built or reaches the Pi if an app secret is empty or unusable.
+      - name: Validate app secrets
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          APP_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.APP_BOOTSTRAP_ADMIN_EMAIL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          bash deploy/rpi/write-env.sh "$RUNNER_TEMP/check.env"
+          rm -f "$RUNNER_TEMP/check.env"
+
+  build:
+    name: Build ${{ matrix.service }} (arm64)
+    needs: version
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - service: backend
+            context: ot-sg-vdv-be
+          - service: frontend
+            context: ot-sg-vdv-fe
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # VITE_GOOGLE_CLIENT_ID is only used by the frontend Dockerfile; the backend ignores it.
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ghcr.io/goksi/ot-sg-vdv-${{ matrix.service }}:${{ needs.version.outputs.tag }}
+            ghcr.io/goksi/ot-sg-vdv-${{ matrix.service }}:latest
+          build-args: |
+            BUILD_NUMBER=${{ needs.version.outputs.tag }}
+            VITE_GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,scope=${{ matrix.service }},mode=max
+
+  deploy:
+    name: Deploy to Raspberry Pi
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The GITHUB_TOKEN sent to the Pi can only pull, never push.
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install cloudflared
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/cloudflared.deb" \
+            "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64.deb"
+          echo "${CLOUDFLARED_SHA256}  $RUNNER_TEMP/cloudflared.deb" | sha256sum -c -
+          sudo dpkg -i "$RUNNER_TEMP/cloudflared.deb"
+          cloudflared --version
+
+      - name: Configure SSH through Cloudflare Access
+        env:
+          RPI_SSH_HOST: ${{ secrets.RPI_SSH_HOST }}
+          RPI_SSH_USER: ${{ secrets.RPI_SSH_USER }}
+          RPI_SSH_PRIVATE_KEY: ${{ secrets.RPI_SSH_PRIVATE_KEY }}
+          RPI_SSH_KNOWN_HOSTS: ${{ secrets.RPI_SSH_KNOWN_HOSTS }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$RPI_SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$RPI_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host rpi
+            HostName ${RPI_SSH_HOST}
+            User ${RPI_SSH_USER}
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+            ProxyCommand cloudflared access ssh --hostname %h --id ${CF_ACCESS_CLIENT_ID} --secret ${CF_ACCESS_CLIENT_SECRET}
+          EOF
+          chmod 600 ~/.ssh/config
+          ssh rpi 'mkdir -p ~/ot-sg-vdv'
+
+      - name: Copy compose file, deploy script and .env
+        env:
+          IMAGE_TAG: ${{ needs.version.outputs.tag }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          APP_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.APP_BOOTSTRAP_ADMIN_EMAIL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/.env"' EXIT
+          bash deploy/rpi/write-env.sh "$RUNNER_TEMP/.env"
+          scp docker-compose.yml deploy/rpi/deploy.sh rpi:ot-sg-vdv/
+          scp "$RUNNER_TEMP/.env" rpi:ot-sg-vdv/.env
+          ssh rpi 'chmod 600 ~/ot-sg-vdv/.env'
+
+      - name: Swap images on the Pi
+        env:
+          IMAGE_TAG: ${{ needs.version.outputs.tag }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Expanding on the runner is intended: the Pi receives the literal tag and user.
+          # shellcheck disable=SC2029
+          printf '%s\n' "$GHCR_TOKEN" | ssh rpi "IMAGE_TAG='${IMAGE_TAG}' GHCR_USER='${GHCR_USER}' bash ~/ot-sg-vdv/deploy.sh"
