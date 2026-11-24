@@ -134,6 +134,21 @@ describe('ActivistsPage', () => {
     )
   })
 
+  it('showButtonHidesStaleCountWhileLoading', async () => {
+    vi.spyOn(activistsApi, 'list')
+      .mockResolvedValueOnce({ ...page([activist(1, 'Ана', 'Илић')]), totalElements: 42 })
+      .mockReturnValue(new Promise(() => {}))
+    renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
+
+    const dialog = await openDrawer()
+    await dialog.findByRole('button', { name: 'Прикажи 42' })
+    const group = dialog.getByRole('radiogroup', { name: 'Прошао обуку' })
+    await userEvent.click(within(group).getByRole('radio', { name: 'Не' }))
+
+    expect(await dialog.findByRole('button', { name: 'Прикажи резултате' })).toBeInTheDocument()
+    expect(dialog.queryByRole('button', { name: 'Прикажи 42' })).toBeNull()
+  })
+
   it('showButtonBeforeFirstResult', async () => {
     vi.spyOn(activistsApi, 'list').mockReturnValue(new Promise(() => {}))
     renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })

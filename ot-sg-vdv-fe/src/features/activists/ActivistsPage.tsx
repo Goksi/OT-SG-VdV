@@ -63,7 +63,7 @@ export function ActivistsPage() {
     )
 
   const query = useActivists(filter)
-  const total = query.data?.pages[0]?.totalElements
+  const total = query.isPlaceholderData ? undefined : query.data?.pages[0]?.totalElements
   const items = query.data?.pages.flatMap((p) => p.items)
 
   return (
