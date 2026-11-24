@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { InstallBanner } from './InstallBanner'
+import { resetInstallPromptCapture, startInstallPromptCapture } from './installPromptStore'
 
 const DISMISS_KEY = 'vdv.installDismissed'
 
@@ -23,11 +24,13 @@ function mockStandalone() {
 describe('InstallBanner', () => {
   beforeEach(() => {
     localStorage.clear()
+    startInstallPromptCapture()
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+    resetInstallPromptCapture()
   })
 
   it('showsInstallOnBeforeInstallPrompt', async () => {
@@ -37,6 +40,15 @@ describe('InstallBanner', () => {
     const prompt = fireInstallPrompt()
 
     expect(await screen.findByText('Инсталирајте апликацију за бржи приступ.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Инсталирај' }))
+    expect(prompt).toHaveBeenCalledTimes(1)
+  })
+
+  it('keepsPromptFiredBeforeBannerMounts', async () => {
+    const prompt = fireInstallPrompt()
+
+    render(<InstallBanner />)
+
     await userEvent.click(screen.getByRole('button', { name: 'Инсталирај' }))
     expect(prompt).toHaveBeenCalledTimes(1)
   })

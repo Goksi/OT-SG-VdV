@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { AppProviders } from './app/providers'
 import { createAppRouter } from './app/router'
+import { startInstallPromptCapture } from './features/pwa/installPromptStore'
 import './index.css'
+
+startInstallPromptCapture()
 
 const router = createAppRouter()
 
