@@ -27,7 +27,7 @@ import tech.goksi.vdv.user.UserStatus;
 class SecurityRulesIT {
 
   static final String ME = "/api/auth/me";
-  static final String COORDINATOR_API = "/api/activists/_probe";
+  static final String COORDINATOR_API = "/api/activists";
   static final String ADMIN_API = "/api/users";
 
   @Autowired MockMvc mvc;

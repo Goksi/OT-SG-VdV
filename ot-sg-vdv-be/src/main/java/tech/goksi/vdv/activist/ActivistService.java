@@ -4,10 +4,15 @@ import java.util.List;
 import java.util.Locale;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.goksi.vdv.activist.dto.ActivistDetail;
+import tech.goksi.vdv.activist.dto.ActivistFilter;
 import tech.goksi.vdv.activist.dto.ActivistRequest;
+import tech.goksi.vdv.activist.dto.ActivistSummary;
+import tech.goksi.vdv.common.web.PageResponse;
 import tech.goksi.vdv.common.error.ApiException;
 import tech.goksi.vdv.common.error.ErrorCode;
 import tech.goksi.vdv.common.error.FieldErrorCode;
@@ -19,6 +24,8 @@ public class ActivistService {
 
   static final String PHONE_INDEX = "activist_phone_live_uq";
   static final String EMAIL_INDEX = "activist_email_live_uq";
+  static final int MAX_PAGE_SIZE = 100;
+  private static final Sort SORT_BY_NAME = Sort.by("searchLastName", "searchFirstName", "id");
 
   private final ActivistRepository repository;
   private final PhoneNormalizer phoneNormalizer;
@@ -39,6 +46,14 @@ public class ActivistService {
     Activist activist = live(id);
     activist.apply(toData(request, id));
     return detail(save(activist));
+  }
+
+  /** Live activists matching {@code filter}, sorted by normalized last name, first name, id; size is capped at 100. */
+  @Transactional(readOnly = true)
+  public PageResponse<ActivistSummary> search(ActivistFilter filter, int page, int size) {
+    PageRequest request =
+        PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), SORT_BY_NAME);
+    return PageResponse.of(repository.findAll(ActivistSpecs.matching(filter), request), ActivistSummary::of);
   }
 
   @Transactional(readOnly = true)
