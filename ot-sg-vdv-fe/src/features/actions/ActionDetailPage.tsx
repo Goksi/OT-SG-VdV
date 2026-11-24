@@ -69,7 +69,6 @@ function Detail({ action }: { action: ActionDetail }) {
   const [deleting, setDeleting] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const active = action.status === 'ACTIVE'
-  const finishedOn = action.finishedAt?.slice(0, 10)
 
   const confirmFinish = () =>
     finish.mutate(action.id, {
@@ -117,7 +116,7 @@ function Detail({ action }: { action: ActionDetail }) {
               </Button>
             </div>
           ) : (
-            <p className="text-sm font-medium">{d.finishedBanner(formatDate(finishedOn ?? action.date))}</p>
+            <p className="text-sm font-medium">{d.finishedBanner(formatDate(action.finishedAt ?? action.date))}</p>
           )}
         </CardContent>
       </Card>

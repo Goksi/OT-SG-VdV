@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { activistsApi } from '@/features/activists/api'
 import { ApiError } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 import { renderWithProviders } from '@/test/render'
 import type { ActionDetail, ActivistRef, ActivistSummary, MeResponse, ShiftView } from '@/types/api'
 import { ActionDetailPage } from './ActionDetailPage'
@@ -215,6 +216,14 @@ describe('ActionDetailPage', () => {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
     expect(screen.queryByRole('button', { name: /^Уклони/ })).not.toBeInTheDocument()
+  })
+
+  it('finishedBannerUsesLocalDayOfTimestamp', async () => {
+    const finishedAt = '2026-12-05T23:30:00Z'
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action({ status: 'FINISHED', finishedAt }))
+    renderPage()
+
+    expect(await screen.findByText(`Акција је завршена ${formatDate(finishedAt)}`)).toBeInTheDocument()
   })
 
   it('deleteActionNavigatesToList', async () => {
