@@ -6,6 +6,13 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "ot-sg-vdv-fe", "run", "dev"],
       "port": 5173
+    },
+    {
+      "name": "vdv-backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set JAVA_HOME=C:\\Users\\goksi\\.jdks\\temurin-21.0.7&& cd ot-sg-vdv-be && .\\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments=--spring.config.import=optional:file:../.env[.properties]"],
+      "autoPort": false,
+      "port": 8080
     }
   ]
 }
