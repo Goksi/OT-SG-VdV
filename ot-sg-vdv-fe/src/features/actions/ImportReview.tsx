@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { ActivistFormSheet } from '@/features/activists/ActivistFormSheet'
 import { strings } from '@/i18n/strings'
+import { formatPhone } from '@/lib/format'
 import type { ActivistDetail, ActivistRef, ActivistRequest, ImportNotFound, ImportPreview } from '@/types/api'
 
 const p = strings.actions.paste
@@ -135,7 +136,7 @@ export function ImportReview({
                       <RadioGroupItem value={String(c.activist.id)} id={id} disabled={c.alreadySignedUp} />
                       <Label htmlFor={id} className="min-h-11 flex-1 flex-wrap gap-x-2 break-words">
                         <span>{fullName(c.activist)}</span>
-                        <span className="text-muted-foreground">{c.activist.phone}</span>
+                        <span className="text-muted-foreground">{formatPhone(c.activist.phone)}</span>
                         {c.alreadySignedUp && <span className="text-muted-foreground">{p.alreadySignedUp}</span>}
                       </Label>
                     </div>

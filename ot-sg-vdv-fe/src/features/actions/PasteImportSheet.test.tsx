@@ -89,6 +89,11 @@ describe('PasteImportSheet', () => {
     expect(screen.getByRole('button', { name: 'Додај изабране (1)' })).toBeInTheDocument()
   })
 
+  it('textareaIsCappedAt20000', async () => {
+    renderSheet()
+    expect(await screen.findByLabelText(LABEL)).toHaveAttribute('maxlength', '20000')
+  })
+
   it('backReturnsToTextKeepingIt', async () => {
     vi.spyOn(actionsApi, 'importPreview').mockResolvedValue(preview)
     renderSheet()

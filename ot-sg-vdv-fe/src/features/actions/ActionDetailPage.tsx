@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { Page } from '@/app/AppShell'
@@ -14,7 +13,6 @@ import { isValidId } from '@/features/activists/api'
 import { strings } from '@/i18n/strings'
 import { ApiError, errorMessage } from '@/lib/api'
 import { formatDate } from '@/lib/format'
-import { queryKeys } from '@/lib/query-keys'
 import type { ActionDetail } from '@/types/api'
 import { ActionFormSheet } from './ActionFormSheet'
 import { useAction, useDeleteAction, useFinishAction } from './api'
@@ -62,7 +60,6 @@ export function ActionDetailPage() {
 
 function Detail({ action }: { action: ActionDetail }) {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const finish = useFinishAction()
   const remove = useDeleteAction()
   const [editing, setEditing] = useState(false)
@@ -77,7 +74,6 @@ function Detail({ action }: { action: ActionDetail }) {
         setFinishing(false)
         if (e instanceof ApiError && e.code === 'ACTION_FINISHED') {
           toast.error(d.alreadyFinished)
-          void queryClient.invalidateQueries({ queryKey: queryKeys.action(action.id) })
         } else {
           toast.error(errorMessage(e))
         }

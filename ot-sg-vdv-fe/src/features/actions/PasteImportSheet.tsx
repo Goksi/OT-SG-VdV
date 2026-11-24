@@ -61,6 +61,7 @@ export function PasteImportSheet({
             <Textarea
               id={`paste-${shift.id}`}
               className="min-h-40 flex-1"
+              maxLength={20000}
               value={text}
               onChange={(e) => setText(e.target.value)}
             />

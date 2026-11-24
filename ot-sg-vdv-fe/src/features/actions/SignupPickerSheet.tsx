@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { useActivists } from '@/features/activists/api'
 import { strings } from '@/i18n/strings'
 import { errorMessage } from '@/lib/api'
+import { formatPhone } from '@/lib/format'
 import type { ShiftView } from '@/types/api'
 import { useAddSignups } from './api'
 
@@ -44,17 +45,26 @@ export function SignupPickerSheet({
       return next
     })
 
+  // Dismissing without adding starts clean next time.
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setSelected(new Set())
+      setSearch('')
+      setQ('')
+    }
+    onOpenChange(next)
+  }
+
   const submit = () =>
     add.mutate([...selected], {
       onSuccess: () => {
-        setSelected(new Set())
-        onOpenChange(false)
+        handleOpenChange(false)
       },
       onError: (e) => toast.error(errorMessage(e)),
     })
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange} title={p.title} description={p.description}>
+    <FormSheet open={open} onOpenChange={handleOpenChange} title={p.title} description={p.description}>
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-4">
         <Input
           type="search"
@@ -88,6 +98,7 @@ export function SignupPickerSheet({
                     />
                     <Label htmlFor={id} className="min-h-11 flex-1 flex-wrap gap-x-2 break-words">
                       <span>{`${a.firstName} ${a.lastName}`}</span>
+                      <span className="text-muted-foreground">{formatPhone(a.phone)}</span>
                       {already && <span className="text-muted-foreground">{p.alreadySignedUp}</span>}
                     </Label>
                   </li>

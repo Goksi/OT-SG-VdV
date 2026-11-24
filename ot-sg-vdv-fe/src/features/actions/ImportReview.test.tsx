@@ -114,6 +114,7 @@ describe('ImportReview', () => {
     const group = screen.getByRole('radiogroup', { name: 'Ана' })
     expect(within(group).getByRole('radio', { name: 'Прескочи' })).toBeChecked()
     expect(within(group).getByRole('radio', { name: /Ана Антић/ })).toBeDisabled()
+    expect(within(group).getByText('064 000 004')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Додај изабране (2)' }))
     expect(onConfirm).toHaveBeenCalledWith([1, 2])
   })

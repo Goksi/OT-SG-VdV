@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { isValidId } from '@/features/activists/api'
 import { queryKeys } from '@/lib/query-keys'
 import type { ActionDetail, ActionRequest, ActionStatus, ActionSummary, ImportPreview } from '@/types/api'
@@ -43,6 +43,13 @@ export function useActionMutation<V>(fn: (variables: V) => Promise<ActionDetail>
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.action(saved.id), saved)
       void queryClient.invalidateQueries({ queryKey: queryKeys.actionsAll })
+    },
+    onError: (e) => {
+      // Someone else finished the action: refetch so the page turns read-only.
+      if (e instanceof ApiError && e.code === 'ACTION_FINISHED') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.actionAll })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.actionsAll })
+      }
     },
   })
 }

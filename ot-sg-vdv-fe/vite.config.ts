@@ -6,6 +6,9 @@ import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { resolveAppVersion } from './src/lib/app-version.ts'
 
+// Date formatting in tests must not depend on the machine: the app's users are in Serbia.
+process.env.TZ = 'Europe/Belgrade'
+
 export default defineConfig(({ mode }) => {
   // The repo-root .env is the single source for the Google client id in local dev.
   const rootEnv = loadEnv(mode, fileURLToPath(new URL('..', import.meta.url)), '')
@@ -22,8 +25,8 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
         manifest: {
           id: '/',
-          name: 'Од врата до врата',
-          short_name: 'ВдВ',
+          name: 'Од врата до врата Стари град',
+          short_name: 'ВдВ Стари град',
           description: 'Управљање активистима и акцијама кампање од врата до врата',
           lang: 'sr-Cyrl',
           start_url: '/',

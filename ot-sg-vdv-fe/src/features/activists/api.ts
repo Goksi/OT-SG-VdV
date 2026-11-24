@@ -63,6 +63,8 @@ function useOnSaved() {
   return (saved: ActivistDetail) => {
     queryClient.setQueryData(queryKeys.activist(saved.id), saved)
     void queryClient.invalidateQueries({ queryKey: queryKeys.activistsAll })
+    // Name edits show in the sign-up lists of actions.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.actionAll })
   }
 }
 
@@ -86,6 +88,9 @@ export function useDeleteActivist() {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: queryKeys.activist(id) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.activistsAll })
+      // The backend drops a deleted activist from active shifts.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.actionAll })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.actionsAll })
     },
   })
 }

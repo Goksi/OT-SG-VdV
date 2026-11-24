@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { activistsApi } from '@/features/activists/api'
 import { ApiError } from '@/lib/api'
-import { formatDate } from '@/lib/format'
 import { renderWithProviders } from '@/test/render'
 import type { ActionDetail, ActivistRef, ActivistSummary, MeResponse, ShiftView } from '@/types/api'
 import { ActionDetailPage } from './ActionDetailPage'
@@ -231,7 +230,8 @@ describe('ActionDetailPage', () => {
     vi.spyOn(actionsApi, 'get').mockResolvedValue(action({ status: 'FINISHED', finishedAt }))
     renderPage()
 
-    expect(await screen.findByText(`Акција је завршена ${formatDate(finishedAt)}`)).toBeInTheDocument()
+    // 23:30 UTC is already the next day in Belgrade (TZ is pinned in vite.config.ts).
+    expect(await screen.findByText('Акција је завршена 6. децембар 2026.')).toBeInTheDocument()
   })
 
   it('deleteActionNavigatesToList', async () => {

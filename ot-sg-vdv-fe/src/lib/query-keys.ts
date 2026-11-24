@@ -16,5 +16,6 @@ export const queryKeys = {
   activist: (id: number) => ['activist', id] as const,
   actionsAll: ['actions'] as const,
   actions: (status: ActionStatus) => ['actions', status] as const,
+  actionAll: ['action'] as const,
   action: (id: number) => ['action', id] as const,
 }
