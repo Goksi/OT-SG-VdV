@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth/useMe'
 import { strings } from '@/i18n/strings'
 import { BottomNav } from './BottomNav'
+import { HeaderMenu } from './HeaderMenu'
 
 /** Red sticky header, page content, bottom nav (left sidebar on md+). */
 export function AppShell() {
@@ -15,6 +16,7 @@ export function AppShell() {
         <div className="flex h-14 items-center gap-3 px-4">
           <img src={logo} width={32} height={32} alt={strings.app.logoAlt} className="size-8 object-contain" />
           <span className="min-w-0 flex-1 truncate text-lg font-semibold">{strings.app.name}</span>
+          <HeaderMenu />
           <Button
             variant="ghost"
             size="icon"
