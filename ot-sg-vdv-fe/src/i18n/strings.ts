@@ -143,6 +143,28 @@ export const strings = {
       team: (team: number) => `Тим ${team}`,
     },
   },
+  actions: {
+    title: 'Акције',
+    add: 'Нова акција',
+    statusLabel: 'Статус акција',
+    status: { ACTIVE: 'Активне', FINISHED: 'Завршене' },
+    empty: { ACTIVE: 'Нема активних акција.', FINISHED: 'Нема завршених акција.' },
+    signupCount: (n: number) => `Пријављених: ${n}`,
+    shiftCount: (n: number) => `Смене: ${n}`,
+    form: {
+      createTitle: 'Нова акција',
+      editTitle: 'Измена акције',
+      description: 'Унесите податке о акцији.',
+      name: 'Назив',
+      date: 'Датум',
+      location: 'Локација',
+      shiftCount: 'Број смена',
+      shift2Warning: 'Смена 2 и њени пријављени и тимови биће обрисани.',
+      confirmShiftsTitle: 'Смањити на једну смену?',
+      confirmShiftsConfirm: 'Обриши смену 2',
+      saved: 'Сачувано',
+    },
+  },
   /** One message per backend ErrorCode (contract §C2), plus the UNKNOWN fallback. */
   errors: {
     INTERNAL: 'Дошло је до грешке на серверу. Покушајте поново.',

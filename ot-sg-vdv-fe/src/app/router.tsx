@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { ActionsPage } from '@/features/actions/ActionsPage'
 import { ActivistDetailPage } from '@/features/activists/ActivistDetailPage'
 import { ActivistsPage } from '@/features/activists/ActivistsPage'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -25,7 +26,7 @@ export const appRoutes: RouteObject[] = [
           { index: true, element: <Navigate to="/aktivisti" replace /> },
           { path: '/aktivisti', element: <ActivistsPage /> },
           { path: '/aktivisti/:id', element: <ActivistDetailPage /> },
-          { path: '/akcije', element: <Placeholder title={strings.nav.actions} /> },
+          { path: '/akcije', element: <ActionsPage /> },
           { path: '/akcije/:id', element: <Placeholder title={strings.nav.actions} /> },
           {
             path: '/korisnici',
