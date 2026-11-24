@@ -1,5 +1,7 @@
 package tech.goksi.vdv.activist;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -10,8 +12,25 @@ public interface ActivistRepository extends JpaRepository<Activist, Long>, JpaSp
   @Query("select a from Activist a where a.id = :id and a.deletedAt is null")
   Optional<Activist> findLiveById(long id);
 
+  @Query("select a from Activist a where a.id in :ids and a.deletedAt is null")
+  List<Activist> findLiveByIdIn(Collection<Long> ids);
+
   @Query("select a from Activist a where a.phone = :phone and a.deletedAt is null")
   Optional<Activist> findLiveByPhone(String phone);
+
+  @Query("select a from Activist a where a.phone in :phones and a.deletedAt is null")
+  List<Activist> findLiveByPhoneIn(Collection<String> phones);
+
+  /** Live activists whose normalized first or last name equals the (already normalized) token. */
+  @Query(
+      "select a from Activist a where (a.searchFirstName = :token or a.searchLastName = :token) and a.deletedAt is null")
+  List<Activist> findLiveByFirstOrLast(String token);
+
+  /** Live activists whose normalized "first last" is one of the (already normalized) full names. */
+  @Query(
+      "select a from Activist a where concat(a.searchFirstName, ' ', a.searchLastName) in :fullNames"
+          + " and a.deletedAt is null")
+  List<Activist> findLiveByFullNames(Collection<String> fullNames);
 
   @Query("select a from Activist a where lower(a.email) = lower(:email) and a.deletedAt is null")
   Optional<Activist> findLiveByEmail(String email);
