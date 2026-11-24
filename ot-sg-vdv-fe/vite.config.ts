@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
         // Icons are generated into public/ by `pwa-assets-generator` (pwa-assets.config.ts).
         includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
         manifest: {
+          id: '/',
           name: 'Од врата до врата',
           short_name: 'ВдВ',
           description: 'Управљање активистима и акцијама кампање од врата до врата',
@@ -40,6 +41,8 @@ export default defineConfig(({ mode }) => {
         // App shell only: no API or data caching.
         workbox: {
           globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
+          // /pocetna must always come from nginx; suss.png is only the icon-generator source.
+          globIgnores: ['pocetna.html', 'suss.png'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/pocetna/],
           runtimeCaching: [],
