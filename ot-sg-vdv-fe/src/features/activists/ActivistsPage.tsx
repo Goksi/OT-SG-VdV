@@ -1,94 +1,82 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
-import { Page } from "@/app/AppShell";
-import { tapLink } from "@/components/patterns/links";
-import { ListState } from "@/components/patterns/list-state";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { strings } from "@/i18n/strings";
-import { formatPhone } from "@/lib/format";
-import type { ActivistSummary } from "@/types/api";
-import { ActiveFilterChips } from "./ActiveFilterChips";
-import { ActivistFilterSheet } from "./ActivistFilterSheet";
-import { ActivistFilterControls } from "./ActivistFilterControls";
-import { ActivistFormSheet } from "./ActivistFormSheet";
-import {
-  countActiveFilters,
-  FLAG_KEYS,
-  filterFromParams,
-  type FilterKey,
-} from "./filter";
-import { useActivists } from "./api";
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { Page } from '@/app/AppShell'
+import { tapLink } from '@/components/patterns/links'
+import { ListState } from '@/components/patterns/list-state'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { strings } from '@/i18n/strings'
+import { formatPhone } from '@/lib/format'
+import type { ActivistSummary } from '@/types/api'
+import { ActiveFilterChips } from './ActiveFilterChips'
+import { ActivistFilterSheet } from './ActivistFilterSheet'
+import { ActivistFilterControls } from './ActivistFilterControls'
+import { ActivistFormSheet } from './ActivistFormSheet'
+import { countActiveFilters, FLAG_KEYS, filterFromParams, type FilterKey } from './filter'
+import { useActivists } from './api'
 
-const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_DEBOUNCE_MS = 300
 
 export function ActivistsPage() {
-  const [params, setParams] = useSearchParams();
-  const filter = useMemo(() => filterFromParams(params), [params]);
-  const [search, setSearch] = useState(filter.q ?? "");
-  const [creating, setCreating] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [params, setParams] = useSearchParams()
+  const filter = useMemo(() => filterFromParams(params), [params])
+  const [search, setSearch] = useState(filter.q ?? '')
+  const [creating, setCreating] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      const q = search.trim();
-      if ((filter.q ?? "") === q) return;
+      const q = search.trim()
+      if ((filter.q ?? '') === q) return
       setParams(
         (p) => {
-          if (q) p.set("q", q);
-          else p.delete("q");
-          return p;
+          if (q) p.set('q', q)
+          else p.delete('q')
+          return p
         },
         { replace: true },
-      );
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [search, filter.q, setParams]);
+      )
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [search, filter.q, setParams])
 
   const setFilter = (key: FilterKey, value: string | null) =>
     setParams(
       (p) => {
-        if (value === null) p.delete(key);
-        else p.set(key, value);
-        return p;
+        if (value === null) p.delete(key)
+        else p.set(key, value)
+        return p
       },
       { replace: true },
-    );
+    )
 
   const resetFilters = () =>
     setParams(
       (p) => {
-        for (const key of ["type", "gender", ...FLAG_KEYS]) p.delete(key);
-        return p;
+        for (const key of ['type', 'gender', ...FLAG_KEYS]) p.delete(key)
+        return p
       },
       { replace: true },
-    );
+    )
 
-  const query = useActivists(filter);
-  const total = query.data?.pages[0]?.totalElements;
-  const items = query.data?.pages.flatMap((p) => p.items);
+  const query = useActivists(filter)
+  const total = query.data?.pages[0]?.totalElements
+  const items = query.data?.pages.flatMap((p) => p.items)
 
   return (
     <Page wide title={strings.activists.title}>
       <div className="flex flex-col gap-4 md:grid md:grid-cols-[16rem_1fr] md:items-start md:gap-6">
-        <aside
-          aria-label={strings.activists.filterPanel.title}
-          className="hidden md:block"
-        >
+        <aside aria-label={strings.activists.filterPanel.title} className="hidden md:block">
           <Card className="bg-white">
             <CardHeader>
               <CardTitle>{strings.activists.filterPanel.title}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <ActivistFilterControls filter={filter} onChange={setFilter} />
-              <Button
-                variant="ghost"
-                className="min-h-11 self-start"
-                onClick={resetFilters}
-              >
+              <Button variant="ghost" className="min-h-11 self-start" onClick={resetFilters}>
                 {strings.activists.filterPanel.reset}
               </Button>
             </CardContent>
@@ -107,18 +95,11 @@ export function ActivistsPage() {
             />
           </div>
 
-          <Button
-            variant="outline"
-            className="min-h-11 self-start md:hidden"
-            onClick={() => setFiltersOpen(true)}
-          >
+          <Button variant="outline" className="min-h-11 self-start md:hidden" onClick={() => setFiltersOpen(true)}>
             <SlidersHorizontal className="size-4" aria-hidden />
             {strings.activists.filterPanel.button(countActiveFilters(filter))}
           </Button>
-          <ActiveFilterChips
-            filter={filter}
-            onRemove={(key) => setFilter(key, null)}
-          />
+          <ActiveFilterChips filter={filter} onRemove={(key) => setFilter(key, null)} />
           <ActivistFilterSheet
             open={filtersOpen}
             onOpenChange={setFiltersOpen}
@@ -129,12 +110,7 @@ export function ActivistsPage() {
           />
 
           <ListState
-            query={{
-              data: items,
-              isPending: query.isPending,
-              isError: query.isError,
-              refetch: query.refetch,
-            }}
+            query={{ data: items, isPending: query.isPending, isError: query.isError, refetch: query.refetch }}
             empty={strings.activists.empty}
           >
             {(activists) => (
@@ -172,11 +148,11 @@ export function ActivistsPage() {
       </button>
       <ActivistFormSheet open={creating} onOpenChange={setCreating} />
     </Page>
-  );
+  )
 }
 
 function fullName(a: ActivistSummary) {
-  return `${a.firstName} ${a.lastName}`;
+  return `${a.firstName} ${a.lastName}`
 }
 
 function PhoneLink({ phone }: { phone: string }) {
@@ -184,7 +160,7 @@ function PhoneLink({ phone }: { phone: string }) {
     <a href={`tel:${phone}`} className={tapLink}>
       {formatPhone(phone)}
     </a>
-  );
+  )
 }
 
 function ActivistCard({ activist: a }: { activist: ActivistSummary }) {
@@ -192,27 +168,22 @@ function ActivistCard({ activist: a }: { activist: ActivistSummary }) {
     <li>
       <Card className="gap-2 py-2">
         <CardContent className="flex flex-col px-4 text-sm">
-          <Link
-            to={`/aktivisti/${a.id}`}
-            className={`${tapLink} text-base font-semibold break-words`}
-          >
+          <Link to={`/aktivisti/${a.id}`} className={`${tapLink} text-base font-semibold break-words`}>
             {fullName(a)}
           </Link>
           <PhoneLink phone={a.phone} />
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Badge variant="outline">{strings.activists.types[a.type]}</Badge>
-            <span className="text-muted-foreground">
-              {strings.activists.actionCount(a.actionCount)}
-            </span>
+            <span className="text-muted-foreground">{strings.activists.actionCount(a.actionCount)}</span>
           </div>
         </CardContent>
       </Card>
     </li>
-  );
+  )
 }
 
 function ActivistTable({ activists }: { activists: ActivistSummary[] }) {
-  const c = strings.activists.columns;
+  const c = strings.activists.columns
   return (
     <Card className="hidden py-0 md:block">
       <table className="w-full text-sm">
@@ -226,15 +197,9 @@ function ActivistTable({ activists }: { activists: ActivistSummary[] }) {
         </thead>
         <tbody>
           {activists.map((a) => (
-            <tr
-              key={a.id}
-              className="border-b last:border-0 hover:bg-accent/50"
-            >
+            <tr key={a.id} className="border-b last:border-0 hover:bg-accent/50">
               <td className="px-4 py-1">
-                <Link
-                  to={`/aktivisti/${a.id}`}
-                  className={`${tapLink} font-semibold`}
-                >
+                <Link to={`/aktivisti/${a.id}`} className={`${tapLink} font-semibold`}>
                   {fullName(a)}
                 </Link>
               </td>
@@ -248,5 +213,5 @@ function ActivistTable({ activists }: { activists: ActivistSummary[] }) {
         </tbody>
       </table>
     </Card>
-  );
+  )
 }
