@@ -200,6 +200,14 @@ describe('ActionDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Заврши акцију' })).not.toBeInTheDocument()
   })
 
+  it('pasteButtonOpensImportSheet', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Налепи листу' }))
+    expect(await screen.findByRole('dialog', { name: 'Налепи листу' })).toBeInTheDocument()
+  })
+
   it('finishedActionIsReadOnly', async () => {
     const deleted: ActivistRef = { ...jelena, deleted: true }
     vi.spyOn(actionsApi, 'get').mockResolvedValue(

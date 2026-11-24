@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { isValidId } from '@/features/activists/api'
 import { queryKeys } from '@/lib/query-keys'
-import type { ActionDetail, ActionRequest, ActionStatus, ActionSummary } from '@/types/api'
+import type { ActionDetail, ActionRequest, ActionStatus, ActionSummary, ImportPreview } from '@/types/api'
 
 export const actionsApi = {
   list: (status: ActionStatus) => api.get<ActionSummary[]>('/api/actions', { status }),
@@ -13,6 +13,8 @@ export const actionsApi = {
   finish: (id: number) => api.post<ActionDetail>(`/api/actions/${id}/finish`),
   addSignups: (shiftId: number, activistIds: number[]) =>
     api.post<ActionDetail>(`/api/shifts/${shiftId}/signups`, { activistIds }),
+  importPreview: (shiftId: number, text: string) =>
+    api.post<ImportPreview>(`/api/shifts/${shiftId}/signups/import-preview`, { text }),
   removeSignup: (shiftId: number, activistId: number) =>
     api.del<ActionDetail>(`/api/shifts/${shiftId}/signups/${activistId}`),
 }
@@ -59,6 +61,11 @@ export function useFinishAction() {
 
 export function useAddSignups(shiftId: number) {
   return useActionMutation((activistIds: number[]) => actionsApi.addSignups(shiftId, activistIds))
+}
+
+/** Read-only preview of a pasted list: nothing is written server-side, so no cache is touched. */
+export function useImportPreview(shiftId: number) {
+  return useMutation({ mutationFn: (text: string) => actionsApi.importPreview(shiftId, text) })
 }
 
 export function useRemoveSignup(shiftId: number) {

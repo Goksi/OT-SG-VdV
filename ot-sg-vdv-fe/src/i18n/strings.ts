@@ -201,6 +201,22 @@ export const strings = {
       loadMore: 'Учитај још',
       addSelected: (n: number) => `Додај изабране (${n})`,
     },
+    paste: {
+      button: 'Налепи листу',
+      title: 'Налепи листу',
+      description: 'Налепите листу из WhatsApp-а, проверите пронађене активисте и додајте их на смену.',
+      textLabel: 'Налепите листу из WhatsApp-а (један број или име по реду)',
+      check: 'Провери',
+      back: 'Назад',
+      matched: (n: number) => `Пронађени (${n})`,
+      ambiguous: (n: number) => `Нејасни (${n})`,
+      notFound: (n: number) => `Нису пронађени (${n})`,
+      alreadySignedUp: 'већ пријављен',
+      skip: 'Прескочи',
+      create: 'Направи',
+      addSelected: (n: number) => `Додај изабране (${n})`,
+      added: 'Активисти су додати',
+    },
   },
   /** One message per backend ErrorCode (contract §C2), plus the UNKNOWN fallback. */
   errors: {
