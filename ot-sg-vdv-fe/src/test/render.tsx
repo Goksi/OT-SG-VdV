@@ -11,9 +11,14 @@ export type RenderOptions = {
   route?: string
   /** Pre-seeds the `me` query: the signed-in user, or `null` for anonymous (as useMe reports a 401). */
   me?: MeResponse | null
+  /** Route pattern the UI is mounted on, e.g. `/aktivisti/:id` for pages that read params. */
+  path?: string
 }
 
-export type RenderWithProvidersResult = RenderResult & { queryClient: QueryClient }
+export type RenderWithProvidersResult = RenderResult & {
+  queryClient: QueryClient
+  router: ReturnType<typeof createMemoryRouter>
+}
 
 export function createTestQueryClient(): QueryClient {
   return new QueryClient({
@@ -26,15 +31,16 @@ export function createTestQueryClient(): QueryClient {
 
 export function renderWithProviders(
   ui: ReactElement,
-  { route = '/', me }: RenderOptions = {},
+  { route = '/', me, path = '*' }: RenderOptions = {},
 ): RenderWithProvidersResult {
   const queryClient = createTestQueryClient()
   if (me !== undefined) queryClient.setQueryData(queryKeys.me, me)
-  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [route] })
+  const routes = path === '*' ? [{ path, element: ui }] : [{ path, element: ui }, { path: '*', element: null }]
+  const router = createMemoryRouter(routes, { initialEntries: [route] })
   const result = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return { ...result, queryClient }
+  return { ...result, queryClient, router }
 }

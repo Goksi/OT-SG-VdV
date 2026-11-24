@@ -107,6 +107,8 @@ export const strings = {
       confirmDeleteText: (name: string) =>
         `${name} неће више бити у листама и избору за акције. Завршене акције и даље чувају учешће.`,
       deleted: 'Активиста је обрисан',
+      actionCount: 'Број акција',
+      empty: '—',
       yes: 'Да',
       no: 'Не',
       history: 'Учешће на акцијама',
