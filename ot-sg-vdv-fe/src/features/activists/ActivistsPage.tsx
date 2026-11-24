@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { Page } from '@/app/AppShell'
 import { tapLink } from '@/components/patterns/links'
 import { ListState } from '@/components/patterns/list-state'
@@ -11,9 +11,10 @@ import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
 import { formatPhone } from '@/lib/format'
 import type { ActivistSummary } from '@/types/api'
-import { ActivistFilters } from './ActivistFilters'
+import { ActiveFilterChips } from './ActiveFilterChips'
+import { ActivistFilterSheet } from './ActivistFilterSheet'
 import { ActivistFormSheet } from './ActivistFormSheet'
-import { filterFromParams } from './filter'
+import { countActiveFilters, FLAG_KEYS, filterFromParams, type FilterKey } from './filter'
 import { useActivists } from './api'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -23,6 +24,7 @@ export function ActivistsPage() {
   const filter = useMemo(() => filterFromParams(params), [params])
   const [search, setSearch] = useState(filter.q ?? '')
   const [creating, setCreating] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -40,7 +42,7 @@ export function ActivistsPage() {
     return () => clearTimeout(timer)
   }, [search, filter.q, setParams])
 
-  const setFilter = (key: string, value: string | null) =>
+  const setFilter = (key: FilterKey, value: string | null) =>
     setParams(
       (p) => {
         if (value === null) p.delete(key)
@@ -50,7 +52,17 @@ export function ActivistsPage() {
       { replace: true },
     )
 
+  const resetFilters = () =>
+    setParams(
+      (p) => {
+        for (const key of ['type', 'gender', ...FLAG_KEYS]) p.delete(key)
+        return p
+      },
+      { replace: true },
+    )
+
   const query = useActivists(filter)
+  const total = query.data?.pages[0]?.totalElements
   const items = query.data?.pages.flatMap((p) => p.items)
 
   return (
@@ -67,7 +79,19 @@ export function ActivistsPage() {
         />
       </div>
 
-      <ActivistFilters filter={filter} onChange={setFilter} />
+      <Button variant="outline" className="min-h-11 self-start md:hidden" onClick={() => setFiltersOpen(true)}>
+        <SlidersHorizontal className="size-4" aria-hidden />
+        {strings.activists.filterPanel.button(countActiveFilters(filter))}
+      </Button>
+      <ActiveFilterChips filter={filter} onRemove={(key) => setFilter(key, null)} />
+      <ActivistFilterSheet
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        filter={filter}
+        onChange={setFilter}
+        onReset={resetFilters}
+        total={total}
+      />
 
       <ListState
         query={{ data: items, isPending: query.isPending, isError: query.isError, refetch: query.refetch }}

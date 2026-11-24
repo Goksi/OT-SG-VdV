@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import type { ActivistSummary, MeResponse, PageResponse } from '@/types/api'
@@ -58,26 +58,80 @@ describe('ActivistsPage', () => {
     await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith({ q: 'мар' }, 0))
   })
 
-  it('chipTogglesFilter', async () => {
+  async function openDrawer() {
+    await userEvent.click(await screen.findByRole('button', { name: /^Филтери/ }))
+    return within(await screen.findByRole('dialog', { name: 'Филтери' }))
+  }
+
+  it('drawerAppliesFalseFlagLive', async () => {
     const list = vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    const { router } = renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
+
+    const dialog = await openDrawer()
+    const group = dialog.getByRole('radiogroup', { name: 'Прошао обуку' })
+    await userEvent.click(within(group).getByRole('radio', { name: 'Не' }))
+
+    await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith({ trainingCompleted: false }, 0))
+    expect(screen.getByRole('dialog', { name: 'Филтери' })).toBeInTheDocument()
+    expect(router.state.location.search).toContain('trainingCompleted=false')
+    // The open modal hides the page behind it from the accessibility tree.
+    expect(screen.getByRole('button', { name: 'Филтери · 1', hidden: true })).toBeInTheDocument()
+  })
+
+  it('summaryChipRemovesFilter', async () => {
+    vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    const { router } = renderWithProviders(<ActivistsPage />, {
+      me,
+      route: '/aktivisti?type=STUDENT&whatsappJoined=true',
+    })
+
+    const first = await screen.findByRole('button', { name: 'Уклони филтер: Студент' })
+    expect(screen.getByRole('button', { name: 'Уклони филтер: WA заједница: Да' })).toBeInTheDocument()
+    await userEvent.click(first)
+
+    expect(router.state.location.search).not.toContain('type')
+    expect(screen.getByRole('button', { name: 'Филтери · 1' })).toBeInTheDocument()
+  })
+
+  it('resetKeepsSearch', async () => {
+    vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    const { router } = renderWithProviders(<ActivistsPage />, {
+      me,
+      route: '/aktivisti?q=мар&gender=MALE&accreditationMade=false',
+    })
+
+    const dialog = await openDrawer()
+    await userEvent.click(dialog.getByRole('button', { name: 'Поништи' }))
+
+    expect(router.state.location.search).toBe('?q=%D0%BC%D0%B0%D1%80')
+    expect(screen.getByRole('searchbox', { name: 'Претрага активиста', hidden: true })).toHaveValue('мар')
+  })
+
+  it('showButtonCountsAndCloses', async () => {
+    vi.spyOn(activistsApi, 'list').mockResolvedValue({ ...page([activist(1, 'Ана', 'Илић')]), totalElements: 42 })
     renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
 
-    const student = await screen.findByRole('button', { name: 'Студент' })
-    await userEvent.click(student)
-    expect(screen.getByRole('button', { name: 'Студент' })).toHaveAttribute('aria-pressed', 'true')
-    await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith({ type: 'STUDENT' }, 0))
+    const dialog = await openDrawer()
+    await userEvent.click(await dialog.findByRole('button', { name: 'Прикажи 42' }))
+    // vaul keeps the content mounted for its exit animation, which jsdom never finishes.
+    await vi.waitFor(() =>
+      expect(screen.getByRole('dialog', { name: 'Филтери', hidden: true })).toHaveAttribute('data-state', 'closed'),
+    )
+  })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Грађанин' }))
-    expect(screen.getByRole('button', { name: 'Студент' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('button', { name: 'Грађанин' })).toHaveAttribute('aria-pressed', 'true')
-    await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith({ type: 'CITIZEN' }, 0))
+  it('showButtonBeforeFirstResult', async () => {
+    vi.spyOn(activistsApi, 'list').mockReturnValue(new Promise(() => {}))
+    renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
 
-    // Tapping the active chip clears it (the unfiltered list is served from cache in tests).
-    await userEvent.click(screen.getByRole('button', { name: 'Грађанин' }))
-    expect(screen.getByRole('button', { name: 'Грађанин' })).toHaveAttribute('aria-pressed', 'false')
+    const dialog = await openDrawer()
+    expect(dialog.getByRole('button', { name: 'Прикажи резултате' })).toBeInTheDocument()
+  })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Прошао обуку' }))
-    await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith({ trainingCompleted: true }, 0))
+  it('noSidewaysChipRow', async () => {
+    vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    const { container } = renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti?type=STUDENT' })
+    await screen.findByText('Нема активиста за изабране филтере.')
+    expect(container.querySelector('.overflow-x-auto')).toBeNull()
   })
 
   it('loadMoreShownWhenHasNext', async () => {
