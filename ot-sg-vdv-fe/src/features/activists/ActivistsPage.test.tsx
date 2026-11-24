@@ -134,7 +134,7 @@ describe('ActivistsPage', () => {
     const dialog = await openDrawer()
     const drawerReset = dialog.getByRole('button', { name: 'Поништи' })
     expect(drawerReset).toBeDisabled()
-    for (const button of [panelReset, drawerReset]) expect(button).toHaveClass('bg-primary', 'text-primary-foreground')
+    for (const button of [panelReset, drawerReset]) expect(button).toHaveClass('bg-white', 'border-destructive', 'text-destructive')
 
     await userEvent.click(within(dialog.getByRole('radiogroup', { name: 'Пол' })).getByRole('radio', { name: 'Женско' }))
     await vi.waitFor(() => expect(router.state.location.search).toContain('gender=FEMALE'))

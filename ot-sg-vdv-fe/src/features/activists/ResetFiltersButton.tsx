@@ -5,8 +5,9 @@ import type { ActivistFilter } from './api'
 import { countActiveFilters } from './filter'
 
 /**
- * "Поништи" for the filter drawer and the desktop panel: a filled brand-red button (same look as "Прикажи N"),
- * disabled while no filter is on. The search text is not a filter and is never reset here.
+ * "Поништи" for the filter drawer and the desktop panel: white with a red border and red text (the brand's secondary
+ * destructive look, next to the filled red "Прикажи N"), disabled while no filter is on. Built on the ghost variant
+ * because the outline variant's `dark:` border would override the red. The search text is never reset here.
  */
 export function ResetFiltersButton({
   filter,
@@ -20,7 +21,11 @@ export function ResetFiltersButton({
   return (
     <Button
       type="button"
-      className={cn('min-h-11 bg-primary text-primary-foreground', className)}
+      variant="ghost"
+      className={cn(
+        'min-h-11 border border-destructive bg-white text-destructive hover:bg-destructive/10 hover:text-destructive',
+        className,
+      )}
       disabled={countActiveFilters(filter) === 0}
       onClick={onReset}
     >
