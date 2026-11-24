@@ -199,9 +199,24 @@ Automated tests mock the API (`vi.mock` of the feature `api.ts` modules, or a st
 - [ ] **Step 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5:** Manual check (backend Phase 3): create, find by Latin spelling of a Cyrillic name, edit, delete. Commit `feat(fe): activist detail with participation history`.
 
-## Phase 4 — Actions & sign-ups
+## Phase 4 — PWA
 
-**Exit criteria:** actions can be listed, created, edited and deleted; shifts can be filled by picking and by pasting with the review step; manual check against backend Phase 4.
+**Exit criteria:** the app installs with the Cyrillic manifest and suss.png icons; the service worker serves the shell; `/pocetna` is never swallowed by the SPA. Frontend-only: there is no backend Phase 4, and the manual check needs no backend phase beyond Phase 3 (moved ahead of actions so the app can be installed on a phone early).
+
+### FE-12: PWA, install prompt and public home page
+
+**Files:** Create `pwa-assets.config.ts`, generated `public/{favicon.ico,pwa-64x64.png,pwa-192x192.png,pwa-512x512.png,maskable-icon-512x512.png,apple-touch-icon-180x180.png}`, `public/pocetna.html`, `src/features/pwa/{useInstallPrompt.ts,InstallBanner.tsx,InstallBanner.test.tsx}`; Modify `vite.config.ts` (§F4), `index.html` (icon links), `nginx.conf` (ot-sg-deploy public-home-page block before `location /`), `AppShell.tsx` (banner)
+
+**Interfaces:** `useInstallPrompt(): { visible: boolean; canInstall: boolean; isIos: boolean; install(): Promise<void>; dismiss(): void }`.
+
+- [ ] **Step 1: Failing tests:** `showsInstallOnBeforeInstallPrompt` (dispatch a fake event → "Инсталирај"; click → `prompt()` called); `hiddenInStandalone`; `dismissPersists` ("Не сада" → re-render hidden; `localStorage['vdv.installDismissed']` set); `iosShowsHint`; `storageFailureDoesNotCrash` (`localStorage.getItem` throws → banner still renders).
+- [ ] **Step 2–4:** FAIL → implement; `npx pwa-assets-generator` → icons in `public/` → PASS.
+- [ ] **Step 5:** `npm run build && npx vite preview` → DevTools › Application: manifest "Од врата до врата" with no warnings, service worker active, install offered; offline reload of `/akcije` shows the shell with the error state (expected, no API caching).
+- [ ] **Step 6:** Commit `feat(fe): installable PWA with app-shell service worker`.
+
+## Phase 5 — Actions & sign-ups
+
+**Exit criteria:** actions can be listed, created, edited and deleted; shifts can be filled by picking and by pasting with the review step; manual check against backend Phase 5.
 
 ### FE-8: Actions list and action form
 
@@ -229,11 +244,11 @@ Automated tests mock the API (`vi.mock` of the feature `api.ts` modules, or a st
 
 - [ ] **Step 1: Failing tests:** `groupsRenderedWithCounts` ("Пронађени (2)", "Нејасни (1)", "Нису пронађени (1)"); `matchedTickedByDefaultAndUntickable` (untick one → confirm sends only the other id); `alreadySignedUpDisabledAndExcluded`; `ambiguousDefaultsToSkip`; `ambiguousPickIncluded`; `quickCreatePrefillsPhone`; `quickCreatedActivistJoinsMatched` (→ "Пронађени (3)"); `quickCreateConflictKeepsReview` (form gets 409 `PHONE_TAKEN` → message shown in the form, review state unchanged); `confirmButtonShowsCount` ("Додај изабране (2)").
 - [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** Manual check (backend Phase 4): paste a list mixing phones, Latin and Cyrillic names into shift 1 → review → add. Commit `feat(fe): paste-import with review and quick create`.
+- [ ] **Step 5:** Manual check (backend Phase 5): paste a list mixing phones, Latin and Cyrillic names into shift 1 → review → add. Commit `feat(fe): paste-import with review and quick create`.
 
-## Phase 5 — Teams
+## Phase 6 — Teams
 
-**Exit criteria:** the team board works by tap on a phone and by drag with a mouse; manual check against backend Phase 5.
+**Exit criteria:** the team board works by tap on a phone and by drag with a mouse; manual check against backend Phase 6.
 
 ### FE-11: Team board (tap-to-move + drag and drop)
 
@@ -243,24 +258,13 @@ Automated tests mock the API (`vi.mock` of the feature `api.ts` modules, or a st
 
 - [ ] **Step 1: Failing tests:** `unassignedColumnListsSignupsWithoutTeam`; `tapOpensMoveSheetWithOtherTeams` (tap "Марко Марковић" in Тим 1 → "Тим 2", "Нераспоређени", not "Тим 1"); `tapToMoveCallsOnMove` (choose "Тим 2" → `onMove(markoId, team2Id)`, sheet closes); `moveToUnassigned` (`onMove(id, null)`); `labelsUseShiftPrefixWithTwoShifts`; `emptyTeamHasDelete`; `nonEmptyTeamHasNoDelete`; `checkboxesPatch` ("Материјал дат" → `onPatchTeam(id, { materialGiven: true })`); `readOnlyDisablesEverything` (tap opens nothing, checkboxes disabled); `deletedMemberMarked` (`deleted: true` → "(обрисан)"). In `ActionDetailPage.test.tsx`: `regenerateWarnsAboutLosingFlags`.
 - [ ] **Step 2–4:** FAIL → implement → PASS.
-- [ ] **Step 5:** Manual check (backend Phase 5): drag a chip between teams with a mouse; in DevTools mobile emulation a touch swipe scrolls and a tap opens the sheet. Commit `feat(fe): team board with tap-to-move and mouse drag and drop`.
+- [ ] **Step 5:** Manual check (backend Phase 6): drag a chip between teams with a mouse; in DevTools mobile emulation a touch swipe scrolls and a tap opens the sheet. Commit `feat(fe): team board with tap-to-move and mouse drag and drop`.
 
-## Phase 6 — PWA
+## Phase 7 — Finish action & history
 
-**Exit criteria:** the app installs with the Cyrillic manifest and suss.png icons; the service worker serves the shell; `/pocetna` is never swallowed by the SPA.
+No frontend tasks: backend-only phase (BE-15). The "Заврши акцију" UI is built in FE-9 and the participation history in FE-7; this phase's manual check (against backend Phase 7) is ending an action and seeing the history on the activist detail page.
 
-### FE-12: PWA, install prompt and public home page
-
-**Files:** Create `pwa-assets.config.ts`, generated `public/{favicon.ico,pwa-64x64.png,pwa-192x192.png,pwa-512x512.png,maskable-icon-512x512.png,apple-touch-icon-180x180.png}`, `public/pocetna.html`, `src/features/pwa/{useInstallPrompt.ts,InstallBanner.tsx,InstallBanner.test.tsx}`; Modify `vite.config.ts` (§F4), `index.html` (icon links), `nginx.conf` (ot-sg-deploy public-home-page block before `location /`), `AppShell.tsx` (banner)
-
-**Interfaces:** `useInstallPrompt(): { visible: boolean; canInstall: boolean; isIos: boolean; install(): Promise<void>; dismiss(): void }`.
-
-- [ ] **Step 1: Failing tests:** `showsInstallOnBeforeInstallPrompt` (dispatch a fake event → "Инсталирај"; click → `prompt()` called); `hiddenInStandalone`; `dismissPersists` ("Не сада" → re-render hidden; `localStorage['vdv.installDismissed']` set); `iosShowsHint`; `storageFailureDoesNotCrash` (`localStorage.getItem` throws → banner still renders).
-- [ ] **Step 2–4:** FAIL → implement; `npx pwa-assets-generator` → icons in `public/` → PASS.
-- [ ] **Step 5:** `npm run build && npx vite preview` → DevTools › Application: manifest "Од врата до врата" with no warnings, service worker active, install offered; offline reload of `/akcije` shows the shell with the error state (expected, no API caching).
-- [ ] **Step 6:** Commit `feat(fe): installable PWA with app-shell service worker`.
-
-## Phase 7 — Release
+## Phase 8 — Release
 
 **Exit criteria:** every backend phase is merged; the full stack runs in Docker; the end-to-end smoke passes; the deploy checklist is handed over.
 
