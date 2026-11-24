@@ -78,6 +78,21 @@ describe('ActivistsPage', () => {
     expect(screen.getByRole('button', { name: 'Филтери · 1', hidden: true })).toBeInTheDocument()
   })
 
+  it('desktopPanelHasControlsAndReset', async () => {
+    const list = vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    const { router } = renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti?trainingCompleted=true' })
+
+    const panel = within(await screen.findByRole('complementary', { name: 'Филтери' }))
+    const group = panel.getByRole('radiogroup', { name: 'Прошао обуку' })
+    expect(within(group).getByRole('radio', { name: 'Да' })).toHaveAttribute('aria-checked', 'true')
+
+    await userEvent.click(within(group).getByRole('radio', { name: 'Не' }))
+    await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith({ trainingCompleted: false }, 0))
+
+    await userEvent.click(panel.getByRole('button', { name: 'Поништи' }))
+    expect(router.state.location.search).not.toContain('trainingCompleted')
+  })
+
   it('summaryChipRemovesFilter', async () => {
     vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
     const { router } = renderWithProviders(<ActivistsPage />, {
