@@ -15,6 +15,7 @@ import { ActiveFilterChips } from './ActiveFilterChips'
 import { ActivistFilterSheet } from './ActivistFilterSheet'
 import { ActivistFilterControls } from './ActivistFilterControls'
 import { ActivistFormSheet } from './ActivistFormSheet'
+import { ResetFiltersButton } from './ResetFiltersButton'
 import { countActiveFilters, FLAG_KEYS, filterFromParams, type FilterKey } from './filter'
 import { useActivists } from './api'
 
@@ -76,9 +77,7 @@ export function ActivistsPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <ActivistFilterControls filter={filter} onChange={setFilter} />
-              <Button variant="ghost" className="min-h-11 self-start" onClick={resetFilters}>
-                {strings.activists.filterPanel.reset}
-              </Button>
+              <ResetFiltersButton filter={filter} onReset={resetFilters} className="self-start" />
             </CardContent>
           </Card>
         </aside>

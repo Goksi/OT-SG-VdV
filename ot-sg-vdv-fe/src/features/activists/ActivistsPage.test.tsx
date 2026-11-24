@@ -122,6 +122,31 @@ describe('ActivistsPage', () => {
     expect(screen.getByRole('searchbox', { name: 'Претрага активиста', hidden: true })).toHaveValue('мар')
   })
 
+  it('resetDisabledWithoutFiltersAndRed', async () => {
+    vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    const { router } = renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti?q=мар' })
+
+    // The search alone is not a filter: nothing to reset in either copy.
+    const panelReset = within(await screen.findByRole('complementary', { name: 'Филтери' })).getByRole('button', {
+      name: 'Поништи',
+    })
+    expect(panelReset).toBeDisabled()
+    const dialog = await openDrawer()
+    const drawerReset = dialog.getByRole('button', { name: 'Поништи' })
+    expect(drawerReset).toBeDisabled()
+    for (const button of [panelReset, drawerReset]) expect(button).toHaveClass('bg-primary', 'text-primary-foreground')
+
+    await userEvent.click(within(dialog.getByRole('radiogroup', { name: 'Пол' })).getByRole('radio', { name: 'Женско' }))
+    await vi.waitFor(() => expect(router.state.location.search).toContain('gender=FEMALE'))
+    expect(dialog.getByRole('button', { name: 'Поништи' })).toBeEnabled()
+    expect(
+      within(screen.getByRole('complementary', { name: 'Филтери', hidden: true })).getByRole('button', {
+        name: 'Поништи',
+        hidden: true,
+      }),
+    ).toBeEnabled()
+  })
+
   it('showButtonCountsAndCloses', async () => {
     vi.spyOn(activistsApi, 'list').mockResolvedValue({ ...page([activist(1, 'Ана', 'Илић')]), totalElements: 42 })
     renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })

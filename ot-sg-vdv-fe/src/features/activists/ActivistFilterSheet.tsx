@@ -4,6 +4,7 @@ import { strings } from '@/i18n/strings'
 import { ActivistFilterControls } from './ActivistFilterControls'
 import type { ActivistFilter } from './api'
 import type { FilterKey } from './filter'
+import { ResetFiltersButton } from './ResetFiltersButton'
 
 export function ActivistFilterSheet({
   open,
@@ -27,9 +28,7 @@ export function ActivistFilterSheet({
         <ActivistFilterControls filter={filter} onChange={onChange} />
       </div>
       <div className="mt-auto flex gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <Button type="button" variant="ghost" className="min-h-11" onClick={onReset}>
-          {t.reset}
-        </Button>
+        <ResetFiltersButton filter={filter} onReset={onReset} />
         <Button
           type="button"
           className="min-h-11 flex-1 bg-primary text-primary-foreground"
