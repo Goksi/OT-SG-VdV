@@ -224,5 +224,6 @@ ImportPreview     { matched: [{ line, activist: ActivistRef, alreadySignedUp }],
 | D33 | Login finds a user by email whose stored Google subject differs (account recreated)? | **Re-link**: overwrite the stored subject, keep role and status. |
 | D34 | Google ID token without a `name` claim? | `display_name` = **email local part** (before `@`). |
 | D35 | Frontend route paths | **Serbian Latin**: `/aktivisti`, `/aktivisti/:id`, `/akcije`, `/akcije/:id`, `/korisnici`. API paths stay English. |
+| D36 | Activist list filters | **Drawer + desktop left panel** (plan 2026-11-24-activist-filters-drawer): type/gender Сви/…; each flag Свеједно/Да/Не (`=true\|false`); live apply; summary chips wrap. Supersedes the §F3 chip row. |
 | D-lang | Brand skill says Latin copy; spec says Cyrillic | **Cyrillic** (spec; the skill defers to the user's language). |
 | D-algo | Planner defaults confirmed in the summary | Team generation per backend plan §B3.5 (sort by normalized last/first name then id; 1 person → team of 1; odd leftover joins the team it improves most). |
