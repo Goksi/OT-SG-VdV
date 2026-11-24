@@ -108,6 +108,8 @@ describe('ActivistDetailPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Обриши' }))
     expect(remove).toHaveBeenCalledWith(7)
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/aktivisti'))
+    // Review finding: dropping the cached activist while the page was mounted refetched it (a 404) before leaving.
+    expect(activistsApi.get).toHaveBeenCalledTimes(1)
   })
 
   it('editOpensPrefilledForm', async () => {
