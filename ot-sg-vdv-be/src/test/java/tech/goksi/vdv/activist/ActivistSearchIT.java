@@ -99,6 +99,16 @@ class ActivistSearchIT {
   }
 
   @Test
+  void leadingZeroMatchesSerbianNumbersFromTheStart() throws Exception {
+    save("Marko", "Mobile", "+381641234567", ActivistType.STUDENT, Gender.MALE, false, false);
+    save("Ana", "Other", "+381651236499", ActivistType.STUDENT, Gender.FEMALE, false, false);
+    // "064" is the Serbian trunk prefix + operator code, not "64 anywhere in the number".
+    search(list().param("q", "064")).andExpect(jsonPath("$.items[*].firstName", contains("Marko")));
+    // Without a leading 0 the digits may sit anywhere in the number.
+    search(list().param("q", "6499")).andExpect(jsonPath("$.items[*].firstName", contains("Ana")));
+  }
+
+  @Test
   void twoDigitsDoNotSearchPhones() throws Exception {
     save("Marko", "Marković", "+381641234567", ActivistType.STUDENT, Gender.MALE, false, false);
     search(list().param("q", "64")).andExpect(jsonPath("$.totalElements").value(0));

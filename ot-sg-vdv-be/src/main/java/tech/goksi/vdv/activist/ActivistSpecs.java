@@ -10,13 +10,14 @@ import tech.goksi.vdv.common.text.NameNormalizer;
 
 /**
  * Criteria for the activist list. Search: every token of the normalized query is contained in a different word of
- * "first last", in any order (any script, no diacritics; {@code marko mar} finds Marko Marković, not Marko Petrović), or — when the query has at least 3 digits — its digits, minus one leading 0, are contained in
- * the E.164 phone ({@code 064123} finds {@code +381641234567}).
+ * "first last", in any order (any script, no diacritics; {@code marko mar} finds Marko Marković, not Marko Petrović), or — when the query has at least 3 digits — the E.164 phone matches {@link #phonePattern} ({@code 064123} finds
+ * {@code +381641234567}).
  */
 final class ActivistSpecs {
 
   private static final int MIN_PHONE_DIGITS = 3;
   private static final int MAX_ORDERED_TOKENS = 4;
+  private static final String SERBIA_PREFIX = "+381";
 
   private ActivistSpecs() {}
 
@@ -56,13 +57,27 @@ final class ActivistSpecs {
         }
         String digits = f.q().replaceAll("\\D", "");
         if (digits.length() >= MIN_PHONE_DIGITS) {
-          String local = digits.startsWith("0") ? digits.substring(1) : digits;
-          or.add(cb.like(root.get("phone"), "%" + local + "%"));
+          or.add(cb.like(root.get("phone"), phonePattern(digits)));
         }
         and.add(or.isEmpty() ? cb.disjunction() : cb.or(or.toArray(Predicate[]::new)));
       }
       return cb.and(and.toArray(Predicate[]::new));
     };
+  }
+
+  /**
+   * A query typed the way people dial is anchored at the start of the E.164 number: {@code 00…} is the international
+   * prefix ({@code 00387…} → {@code +387…%}) and a single leading {@code 0} is the Serbian trunk prefix
+   * ({@code 064} → {@code +38164%}, not "64 anywhere"). Other digits may sit anywhere in the number.
+   */
+  static String phonePattern(String digits) {
+    if (digits.startsWith("00")) {
+      return "+" + digits.substring(2) + "%";
+    }
+    if (digits.startsWith("0")) {
+      return SERBIA_PREFIX + digits.substring(1) + "%";
+    }
+    return "%" + digits + "%";
   }
 
   static List<List<String>> permutations(List<String> items) {
