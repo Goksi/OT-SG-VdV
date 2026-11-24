@@ -124,4 +124,17 @@ describe('ActivistDetailPage', () => {
     renderWithProviders(<ActivistDetailPage />, { me, route: '/aktivisti/99', path: '/aktivisti/:id' })
     expect(await screen.findByText('Тражени податак не постоји или је обрисан.')).toBeInTheDocument()
   })
+
+  it('linksAreFullTapTargets', async () => {
+    renderPage()
+    expect(await screen.findByRole('link', { name: '064 123 4567' })).toHaveClass('min-h-11')
+    expect(screen.getByRole('link', { name: 'Акција Дорћол' })).toHaveClass('min-h-11')
+  })
+
+  it('nonNumericIdShowsNotFoundWithoutRequest', async () => {
+    const get = vi.spyOn(activistsApi, 'get')
+    renderWithProviders(<ActivistDetailPage />, { me, route: '/aktivisti/abc', path: '/aktivisti/:id' })
+    expect(await screen.findByText('Тражени податак не постоји или је обрисан.')).toBeInTheDocument()
+    expect(get).not.toHaveBeenCalled()
+  })
 })

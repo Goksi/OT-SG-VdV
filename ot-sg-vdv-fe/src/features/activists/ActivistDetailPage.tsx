@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { Page } from '@/app/AppShell'
 import { ConfirmDialog } from '@/components/patterns/confirm-dialog'
+import { tapLink } from '@/components/patterns/links'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,7 +13,7 @@ import { errorMessage } from '@/lib/api'
 import { formatDate, formatPhone } from '@/lib/format'
 import type { ActivistDetail, ParticipationView } from '@/types/api'
 import { ActivistFormSheet } from './ActivistFormSheet'
-import { useActivist, useDeleteActivist } from './api'
+import { isValidId, useActivist, useDeleteActivist } from './api'
 
 const a = strings.activists
 const DESTRUCTIVE_OUTLINE = 'border-destructive text-destructive hover:text-destructive'
@@ -28,7 +29,11 @@ export function ActivistDetailPage() {
         <ChevronLeft className="size-4" />
         {a.detail.back}
       </Link>
-      {activist ? (
+      {!isValidId(id) ? (
+        <p role="alert" className="text-muted-foreground">
+          {strings.errors.NOT_FOUND}
+        </p>
+      ) : activist ? (
         <Detail activist={activist} />
       ) : query.isPending ? (
         <div className="flex flex-col gap-3" aria-busy="true">
@@ -61,7 +66,7 @@ function Detail({ activist }: { activist: ActivistDetail }) {
   const rows: [string, React.ReactNode][] = [
     [
       f.phone,
-      <a key="phone" href={`tel:${activist.phone}`} className="text-foreground underline-offset-4 hover:underline">
+      <a key="phone" href={`tel:${activist.phone}`} className={tapLink}>
         {formatPhone(activist.phone)}
       </a>,
     ],
@@ -142,7 +147,7 @@ function History({ participations }: { participations: ParticipationView[] }) {
             <ul className="flex flex-col divide-y">
               {participations.map((p) => (
                 <li key={p.actionId} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-                  <Link to={`/akcije/${p.actionId}`} className="font-semibold text-foreground underline-offset-4 hover:underline">
+                  <Link to={`/akcije/${p.actionId}`} className={`${tapLink} font-semibold`}>
                     {p.actionName}
                   </Link>
                   <span className="text-muted-foreground">{formatDate(p.actionDate)}</span>

@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent } from 'react'
+import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 import { toggleChip } from '@/components/patterns/chips'
 import { FormFooter } from '@/components/patterns/form-sheet'
 import { Input } from '@/components/ui/input'
@@ -19,7 +20,7 @@ type Values = Record<TextField, string> &
 const FLAGS: FlagField[] = ['trainingCompleted', 'accreditationMade', 'accreditationGiven', 'whatsappJoined']
 const TYPES: ActivistType[] = ['STUDENT', 'CITIZEN']
 const GENDERS: Gender[] = ['MALE', 'FEMALE']
-/** Visual-only asterisk (a pseudo-element, so it stays out of the accessible name). */
+/** Visual asterisk on required labels; `aria-required` is what tells assistive tech the field is required. */
 const REQUIRED_MARK = "after:text-primary after:content-['*']"
 const REQUIRED: FieldName[] = ['firstName', 'lastName', 'phone', 'type', 'gender']
 
@@ -130,21 +131,21 @@ export function ActivistForm({
         <TextInput label={f.phone} name="phone" values={values} errors={errors} set={set} type="tel" inputMode="tel" autoComplete="tel" />
         <TextInput label={f.email} name="email" values={values} errors={errors} set={set} type="email" inputMode="email" autoComplete="email" />
 
-        <ChipGroup label={f.type} error={errors.type}>
-          {TYPES.map((t) => (
-            <button key={t} type="button" className={toggleChip(values.type === t)} aria-pressed={values.type === t} onClick={() => setType(t)}>
-              {strings.activists.types[t]}
-            </button>
-          ))}
-        </ChipGroup>
+        <ChipRadioGroup
+          label={f.type}
+          error={errors.type}
+          value={values.type}
+          options={TYPES.map((t) => ({ value: t, label: strings.activists.types[t] }))}
+          onChange={setType}
+        />
 
-        <ChipGroup label={f.gender} error={errors.gender}>
-          {GENDERS.map((g) => (
-            <button key={g} type="button" className={toggleChip(values.gender === g)} aria-pressed={values.gender === g} onClick={() => set('gender', g)}>
-              {strings.activists.genders[g]}
-            </button>
-          ))}
-        </ChipGroup>
+        <ChipRadioGroup
+          label={f.gender}
+          error={errors.gender}
+          value={values.gender}
+          options={GENDERS.map((g) => ({ value: g, label: strings.activists.genders[g] }))}
+          onChange={(g) => set('gender', g)}
+        />
 
         {values.type && (
           <TextInput
@@ -208,6 +209,7 @@ function TextInput({
         name={name}
         className="min-h-11 bg-white"
         value={values[name]}
+        aria-required={isRequired ? true : undefined}
         aria-invalid={errors[name] ? true : undefined}
         aria-describedby={errors[name] ? errorId : undefined}
         onChange={(e) => set(name, e.target.value)}
@@ -218,21 +220,45 @@ function TextInput({
   )
 }
 
-function ChipGroup({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+/**
+ * A required single choice shown as brown toggle chips. It is a real radio group (arrow keys, `aria-checked`,
+ * `aria-required`), so assistive tech hears it as a required choice.
+ */
+function ChipRadioGroup<T extends string>({
+  label,
+  error,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  error?: string
+  value: T | null
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}) {
   const id = useId()
   return (
     <div className="flex flex-col gap-2">
       <span id={`${id}-label`} className={`text-sm font-medium ${REQUIRED_MARK}`}>
         {label}
       </span>
-      <div
-        role="group"
+      <RadioGroupPrimitive.Root
+        required
+        value={value ?? ''}
+        onValueChange={(v) => onChange(v as T)}
         aria-labelledby={`${id}-label`}
         aria-describedby={error ? `${id}-error` : undefined}
+        aria-invalid={error ? true : undefined}
+        orientation="horizontal"
         className="flex flex-wrap gap-2"
       >
-        {children}
-      </div>
+        {options.map((o) => (
+          <RadioGroupPrimitive.Item key={o.value} value={o.value} className={toggleChip(value === o.value)}>
+            {o.label}
+          </RadioGroupPrimitive.Item>
+        ))}
+      </RadioGroupPrimitive.Root>
       <FieldError id={`${id}-error`} message={error} />
     </div>
   )

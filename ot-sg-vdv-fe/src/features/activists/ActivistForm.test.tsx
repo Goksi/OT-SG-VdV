@@ -34,8 +34,8 @@ async function fillRequired() {
   await userEvent.type(screen.getByLabelText('Име'), 'Марко')
   await userEvent.type(screen.getByLabelText('Презиме'), 'Марковић')
   await userEvent.type(screen.getByLabelText('Телефон'), '064 123 4567')
-  await userEvent.click(screen.getByRole('button', { name: 'Студент' }))
-  await userEvent.click(screen.getByRole('button', { name: 'Мушко' }))
+  await userEvent.click(screen.getByRole('radio', { name: 'Студент' }))
+  await userEvent.click(screen.getByRole('radio', { name: 'Мушко' }))
 }
 
 describe('ActivistFormSheet', () => {
@@ -45,14 +45,14 @@ describe('ActivistFormSheet', () => {
 
   it('facultyLabelForStudent', async () => {
     renderSheet()
-    await userEvent.click(await screen.findByRole('button', { name: 'Студент' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Студент' }))
     expect(screen.getByLabelText('Факултет')).toBeInTheDocument()
     expect(screen.queryByLabelText('Занимање')).not.toBeInTheDocument()
   })
 
   it('professionLabelForCitizen', async () => {
     renderSheet()
-    await userEvent.click(await screen.findByRole('button', { name: 'Грађанин' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Грађанин' }))
     expect(screen.getByLabelText('Занимање')).toBeInTheDocument()
     expect(screen.queryByLabelText('Факултет')).not.toBeInTheDocument()
   })
@@ -66,9 +66,9 @@ describe('ActivistFormSheet', () => {
 
   it('switchingTypeClearsFacultyOrProfession', async () => {
     renderSheet()
-    await userEvent.click(await screen.findByRole('button', { name: 'Студент' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Студент' }))
     await userEvent.type(screen.getByLabelText('Факултет'), 'ФОН')
-    await userEvent.click(screen.getByRole('button', { name: 'Грађанин' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Грађанин' }))
     expect(screen.getByLabelText('Занимање')).toHaveValue('')
   })
 
@@ -81,8 +81,8 @@ describe('ActivistFormSheet', () => {
     expect(screen.getByLabelText('Име')).toHaveAccessibleDescription('Обавезно поље.')
     expect(screen.getByLabelText('Презиме')).toHaveAccessibleDescription('Обавезно поље.')
     expect(screen.getByLabelText('Телефон')).toHaveAccessibleDescription('Обавезно поље.')
-    expect(screen.getByRole('group', { name: 'Тип' })).toHaveAccessibleDescription('Обавезно поље.')
-    expect(screen.getByRole('group', { name: 'Пол' })).toHaveAccessibleDescription('Обавезно поље.')
+    expect(screen.getByRole('radiogroup', { name: 'Тип' })).toHaveAccessibleDescription('Обавезно поље.')
+    expect(screen.getByRole('radiogroup', { name: 'Пол' })).toHaveAccessibleDescription('Обавезно поље.')
     expect(create).not.toHaveBeenCalled()
   })
 
@@ -153,8 +153,8 @@ describe('ActivistFormSheet', () => {
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Занимање')).toHaveValue('Програмер')
     expect(screen.getByLabelText('Телефон')).toHaveValue('064 123 4567')
-    expect(within(screen.getByRole('group', { name: 'Пол' })).getByRole('button', { name: 'Женско' })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(screen.getByRole('radiogroup', { name: 'Пол' })).getByRole('radio', { name: 'Женско' })).toHaveAttribute(
+      'aria-checked',
       'true',
     )
   })
@@ -167,5 +167,15 @@ describe('ActivistFormSheet', () => {
     await userEvent.type(last, 'Петровић')
     await userEvent.click(screen.getByRole('button', { name: 'Сачувај' }))
     expect(update).toHaveBeenCalledWith(7, expect.objectContaining({ lastName: 'Петровић', type: 'CITIZEN' }))
+  })
+
+  it('requiredFieldsExposedToAssistiveTech', async () => {
+    renderSheet()
+    for (const label of ['Име', 'Презиме', 'Телефон']) {
+      expect(await screen.findByLabelText(label)).toHaveAttribute('aria-required', 'true')
+    }
+    expect(screen.getByLabelText('Имејл')).not.toHaveAttribute('aria-required')
+    expect(screen.getByRole('radiogroup', { name: 'Тип' })).toHaveAttribute('aria-required', 'true')
+    expect(screen.getByRole('radiogroup', { name: 'Пол' })).toHaveAttribute('aria-required', 'true')
   })
 })

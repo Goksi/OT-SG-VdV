@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Plus, Search } from 'lucide-react'
 import { Page } from '@/app/AppShell'
+import { tapLink } from '@/components/patterns/links'
 import { ListState } from '@/components/patterns/list-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -114,7 +115,7 @@ function fullName(a: ActivistSummary) {
 
 function PhoneLink({ phone }: { phone: string }) {
   return (
-    <a href={`tel:${phone}`} className="text-foreground underline-offset-4 hover:underline">
+    <a href={`tel:${phone}`} className={tapLink}>
       {formatPhone(phone)}
     </a>
   )
@@ -123,9 +124,9 @@ function PhoneLink({ phone }: { phone: string }) {
 function ActivistCard({ activist: a }: { activist: ActivistSummary }) {
   return (
     <li>
-      <Card className="gap-2 py-4">
-        <CardContent className="flex flex-col gap-1.5 px-4 text-sm">
-          <Link to={`/aktivisti/${a.id}`} className="text-base font-semibold break-words text-foreground">
+      <Card className="gap-2 py-2">
+        <CardContent className="flex flex-col px-4 text-sm">
+          <Link to={`/aktivisti/${a.id}`} className={`${tapLink} text-base font-semibold break-words`}>
             {fullName(a)}
           </Link>
           <PhoneLink phone={a.phone} />
@@ -155,15 +156,15 @@ function ActivistTable({ activists }: { activists: ActivistSummary[] }) {
         <tbody>
           {activists.map((a) => (
             <tr key={a.id} className="border-b last:border-0 hover:bg-accent/50">
-              <td className="px-4 py-3">
-                <Link to={`/aktivisti/${a.id}`} className="font-semibold text-foreground">
+              <td className="px-4 py-1">
+                <Link to={`/aktivisti/${a.id}`} className={`${tapLink} font-semibold`}>
                   {fullName(a)}
                 </Link>
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-1">
                 <PhoneLink phone={a.phone} />
               </td>
-              <td className="px-4 py-3">{strings.activists.types[a.type]}</td>
+              <td className="px-4 py-1">{strings.activists.types[a.type]}</td>
               <td className="px-4 py-3 text-right">{a.actionCount}</td>
             </tr>
           ))}

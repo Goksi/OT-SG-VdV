@@ -108,4 +108,26 @@ describe('ActivistsPage', () => {
     expect(await screen.findByText('Нови активиста')).toBeInTheDocument()
     expect(screen.getByLabelText('Име')).toHaveValue('')
   })
+
+  it('cardLinksAreFullTapTargets', async () => {
+    vi.spyOn(activistsApi, 'list').mockResolvedValue(page([activist(1, 'Марко', 'Марковић')]))
+    renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
+
+    for (const link of await screen.findAllByRole('link', { name: 'Марко Марковић' })) expect(link).toHaveClass('min-h-11')
+    for (const link of screen.getAllByRole('link', { name: '064 123 4567' })) expect(link).toHaveClass('min-h-11')
+  })
+
+  it('keepsPreviousResultsWhileSearching', async () => {
+    const list = vi
+      .spyOn(activistsApi, 'list')
+      .mockResolvedValueOnce(page([activist(1, 'Ана', 'Илић')]))
+      .mockReturnValueOnce(new Promise(() => {}))
+    renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
+    await screen.findAllByRole('link', { name: 'Ана Илић' })
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Претрага активиста' }), 'бор')
+    await vi.waitFor(() => expect(list).toHaveBeenLastCalledWith({ q: 'бор' }, 0), { timeout: 2000 })
+    expect(screen.getAllByRole('link', { name: 'Ана Илић' }).length).toBeGreaterThan(0)
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull()
+  })
 })

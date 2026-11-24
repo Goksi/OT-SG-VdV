@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
 import type {
@@ -39,11 +39,22 @@ export function useActivists(filter: ActivistFilter) {
     queryFn: ({ pageParam }) => activistsApi.list(filter, pageParam),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
+    // Keep showing the previous results while a new search or filter loads, instead of a skeleton flash.
+    placeholderData: keepPreviousData,
   })
 }
 
+/** One activist; ids that are not positive integers (e.g. `/aktivisti/abc`) are never requested. */
 export function useActivist(id: number) {
-  return useQuery({ queryKey: queryKeys.activist(id), queryFn: () => activistsApi.get(id) })
+  return useQuery({
+    queryKey: queryKeys.activist(id),
+    queryFn: () => activistsApi.get(id),
+    enabled: isValidId(id),
+  })
+}
+
+export function isValidId(id: number): boolean {
+  return Number.isSafeInteger(id) && id > 0
 }
 
 /** Stores the saved activist and refreshes every list. */
