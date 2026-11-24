@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate } from './format'
+import { formatDate, formatPhone } from './format'
 
 describe('formatDate', () => {
   it('formatsIsoDateInSerbianCyrillic', () => {
@@ -19,5 +19,24 @@ describe('formatDate', () => {
       year: 'numeric',
     }).format(new Date(iso))
     expect(formatDate(iso)).toBe(expected)
+  })
+})
+
+describe('formatPhone', () => {
+  it('showsSerbianMobileNationally', () => {
+    expect(formatPhone('+381641234567')).toBe('064 123 4567')
+    expect(formatPhone('+38164123456')).toBe('064 123 456')
+  })
+
+  it('showsSerbianLandlineNationally', () => {
+    expect(formatPhone('+381113234567')).toBe('011 323 4567')
+  })
+
+  it('showsForeignInternationally', () => {
+    expect(formatPhone('+38761123456')).toBe('+387 61 123 456')
+  })
+
+  it('leavesUnparsableValueAlone', () => {
+    expect(formatPhone('abc')).toBe('abc')
   })
 })
