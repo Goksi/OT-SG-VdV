@@ -68,8 +68,8 @@ export function ActivistsPage() {
 
   return (
     <Page wide title={strings.activists.title}>
-      <div className="flex flex-col gap-4 md:grid md:grid-cols-[16rem_1fr] md:items-start md:gap-6">
-        <aside aria-label={strings.activists.filterPanel.title} className="hidden md:block">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[18rem_1fr] lg:items-start lg:gap-6">
+        <aside aria-label={strings.activists.filterPanel.title} className="hidden lg:block">
           <Card className="bg-white">
             <CardHeader>
               <CardTitle>{strings.activists.filterPanel.title}</CardTitle>
@@ -95,7 +95,7 @@ export function ActivistsPage() {
             />
           </div>
 
-          <Button variant="outline" className="min-h-11 self-start md:hidden" onClick={() => setFiltersOpen(true)}>
+          <Button variant="outline" className="min-h-11 self-start lg:hidden" onClick={() => setFiltersOpen(true)}>
             <SlidersHorizontal className="size-4" aria-hidden />
             {strings.activists.filterPanel.button(countActiveFilters(filter))}
           </Button>
