@@ -40,6 +40,12 @@ class PasteLineParserTest {
   }
 
   @Test
+  void differentLetterlessNamesAreNotDeduplicated() {
+    assertThat(parser.parse("064 12 34\n065 98 76")).extracting(PasteLine::value).containsExactly("064 12 34", "065 98 76");
+    assertThat(parser.parse("064 12 34\n064 12 34")).hasSize(1);
+  }
+
+  @Test
   void lettersMakeItAName() {
     assertThat(parser.parse("Marko 0641234567")).extracting(PasteLine::kind).containsExactly(Kind.NAME);
   }

@@ -36,27 +36,22 @@ public class ActionGuard {
   }
 
   /**
-   * Resolves the shift's action and locks it the same way; returns the shift. The shift is re-checked under the lock
-   * because a concurrent 2-to-1 update may have deleted it in between.
+   * Resolves the shift's action with a scalar query, locks it the same way, and only then loads the shift, so the
+   * returned entity reflects the state under the lock. {@code NOT_FOUND} if the shift is gone (also after the lock,
+   * because a concurrent 2-to-1 update may have deleted it in between).
    */
   @Transactional(propagation = Propagation.MANDATORY)
   public Shift lockActiveByShift(long shiftId) {
-    Shift shift = shifts.findById(shiftId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
-    lockActive(shift.getAction().getId());
-    if (!shifts.existsById(shiftId)) {
-      throw new ApiException(ErrorCode.NOT_FOUND);
-    }
-    return shift;
+    long actionId = shifts.findActionIdById(shiftId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    lockActive(actionId);
+    return shifts.findById(shiftId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
   }
 
   /** Like {@link #lockActiveByShift} for a team (and, through it, its shift); returns the team. */
   @Transactional(propagation = Propagation.MANDATORY)
   public Team lockActiveByTeam(long teamId) {
-    Team team = teams.findById(teamId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
-    lockActive(team.getShift().getAction().getId());
-    if (!teams.existsById(teamId)) {
-      throw new ApiException(ErrorCode.NOT_FOUND);
-    }
-    return team;
+    long actionId = teams.findActionIdById(teamId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    lockActive(actionId);
+    return teams.findById(teamId).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
   }
 }

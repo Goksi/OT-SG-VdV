@@ -195,6 +195,33 @@ class ImportPreviewIT {
   }
 
   @Test
+  void letterlessNamesAreKeptSeparateAndNotPrefilled() throws Exception {
+    preview("064 12 34\n065 98 76")
+        .andExpect(jsonPath("$.notFound", hasSize(2)))
+        .andExpect(jsonPath("$.notFound[0].kind").value("NAME"))
+        .andExpect(jsonPath("$.notFound[0].firstName").value(nullValue()))
+        .andExpect(jsonPath("$.notFound[0].lastName").value(nullValue()))
+        .andExpect(jsonPath("$.notFound[1].firstName").value(nullValue()));
+  }
+
+  @Test
+  void nameWithMoreThanSixTokensIsNotFoundWithoutLookup() throws Exception {
+    preview("a b c d e f g")
+        .andExpect(jsonPath("$.notFound", hasSize(1)))
+        .andExpect(jsonPath("$.notFound[0].firstName").value("a"))
+        .andExpect(jsonPath("$.matched", hasSize(0)));
+    preview("a b c d e f").andExpect(jsonPath("$.notFound", hasSize(1)));
+  }
+
+  @Test
+  void hugeSingleLineReturnsQuickly() throws Exception {
+    String line = "a ".repeat(9999) + "a";
+    long start = System.nanoTime();
+    preview(line).andExpect(status().isOk()).andExpect(jsonPath("$.notFound", hasSize(1)));
+    assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(5_000);
+  }
+
+  @Test
   void samePersonByPhoneAndNameAppearsOnce() throws Exception {
     preview("0641234567\nMarko Marković")
         .andExpect(jsonPath("$.matched", hasSize(1)))

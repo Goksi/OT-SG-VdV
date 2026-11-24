@@ -35,6 +35,9 @@ public class ImportPreviewService {
           .thenComparing(Activist::getSearchFirstName)
           .thenComparing(Activist::getId);
 
+  /** A NAME line with more tokens than this is not looked up (R5); it keeps variants bounded. */
+  private static final int MAX_NAME_TOKENS = 6;
+
   private final ActionGuard guard;
   private final PasteLineParser parser;
   private final PhoneNormalizer phones;
@@ -63,6 +66,7 @@ public class ImportPreviewService {
     Map<PasteLine, String> normalizedPhones = new HashMap<>();
     Set<String> phoneSet = new LinkedHashSet<>();
     Map<PasteLine, List<String>> nameTokens = new HashMap<>();
+    Map<PasteLine, Collection<String>> nameVariants = new HashMap<>();
     Set<String> fullNames = new LinkedHashSet<>();
     for (PasteLine line : lines) {
       if (line.kind() == PasteLine.Kind.PHONE) {
@@ -75,9 +79,16 @@ public class ImportPreviewService {
                 });
       } else {
         List<String> tokens = tokens(line.value());
+        if (tokens.size() > MAX_NAME_TOKENS) {
+          // Too long to be a person's name: straight to notFound, no lookup.
+          nameTokens.put(line, List.of());
+          continue;
+        }
         nameTokens.put(line, tokens);
         if (tokens.size() >= 2) {
-          fullNames.addAll(fullNameVariants(tokens));
+          Collection<String> variants = fullNameVariants(tokens);
+          nameVariants.put(line, variants);
+          fullNames.addAll(variants);
         }
       }
     }
@@ -108,7 +119,7 @@ public class ImportPreviewService {
           hits = activists.findLiveByFirstOrLast(tokens.get(0));
         } else {
           Map<Long, Activist> distinct = new HashMap<>();
-          for (String name : fullNameVariants(tokens)) {
+          for (String name : nameVariants.get(line)) {
             byFullName.getOrDefault(name, List.of()).forEach(a -> distinct.put(a.getId(), a));
           }
           hits = new ArrayList<>(distinct.values());
@@ -147,6 +158,10 @@ public class ImportPreviewService {
     if (line.kind() == PasteLine.Kind.PHONE) {
       String phone = r.normalizedPhone() != null ? r.normalizedPhone() : line.value();
       return new NotFound(line.line(), ImportPreview.Kind.PHONE, phone, null, null);
+    }
+    if (line.value().codePoints().noneMatch(Character::isLetter)) {
+      // Digits only (e.g. a 7-digit number): nothing sensible to prefill.
+      return new NotFound(line.line(), ImportPreview.Kind.NAME, null, null, null);
     }
     String[] words = line.value().split("\\s+", 2);
     String last = words.length > 1 ? words[1] : null;

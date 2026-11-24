@@ -33,12 +33,18 @@ public class PasteLineParser {
         continue;
       }
       Kind kind = isPhone(value) ? Kind.PHONE : Kind.NAME;
-      String key = kind == Kind.PHONE ? "P" + value.replaceAll("\\D", "") : "N" + NameNormalizer.normalize(value);
+      String key = kind == Kind.PHONE ? "P" + value.replaceAll("\\D", "") : nameKey(value);
       if (seen.add(key)) {
         result.add(new PasteLine(line, kind, value));
       }
     }
     return result;
+  }
+
+  /** Names dedupe on their normalized form; a name without letters normalizes to "" and keys on its raw value. */
+  private static String nameKey(String value) {
+    String normalized = NameNormalizer.normalize(value);
+    return normalized.isEmpty() ? "R" + value : "N" + normalized;
   }
 
   private static boolean isPhone(String value) {
