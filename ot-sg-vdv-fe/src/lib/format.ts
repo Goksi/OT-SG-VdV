@@ -1,3 +1,5 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js/min'
+
 const longDate = new Intl.DateTimeFormat('sr-Cyrl-RS', {
   day: 'numeric',
   month: 'long',
@@ -24,4 +26,17 @@ export function formatDate(iso: string): string {
     return longDateUtc.format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))))
   }
   return longDate.format(new Date(iso))
+}
+
+/**
+ * Display form of an E.164 phone: Serbian numbers nationally in 3-3-rest groups ("064 123 4567", "011 323 4567"),
+ * foreign numbers internationally ("+387 61 123 456"). Anything unparsable is shown as stored.
+ */
+export function formatPhone(e164: string): string {
+  if (/^\+381\d{6,}$/.test(e164)) {
+    const national = `0${e164.slice(4)}`
+    return `${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`
+  }
+  const parsed = parsePhoneNumberFromString(e164)
+  return parsed ? parsed.formatInternational() : e164
 }
