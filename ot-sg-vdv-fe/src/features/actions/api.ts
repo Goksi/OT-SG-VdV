@@ -11,6 +11,10 @@ export const actionsApi = {
   update: (id: number, body: ActionRequest) => api.put<ActionDetail>(`/api/actions/${id}`, body),
   remove: (id: number) => api.del(`/api/actions/${id}`),
   finish: (id: number) => api.post<ActionDetail>(`/api/actions/${id}/finish`),
+  addSignups: (shiftId: number, activistIds: number[]) =>
+    api.post<ActionDetail>(`/api/shifts/${shiftId}/signups`, { activistIds }),
+  removeSignup: (shiftId: number, activistId: number) =>
+    api.del<ActionDetail>(`/api/shifts/${shiftId}/signups/${activistId}`),
 }
 
 export function useActions(status: ActionStatus) {
@@ -51,6 +55,14 @@ export function useUpdateAction() {
 
 export function useFinishAction() {
   return useActionMutation((id: number) => actionsApi.finish(id))
+}
+
+export function useAddSignups(shiftId: number) {
+  return useActionMutation((activistIds: number[]) => actionsApi.addSignups(shiftId, activistIds))
+}
+
+export function useRemoveSignup(shiftId: number) {
+  return useActionMutation((activistId: number) => actionsApi.removeSignup(shiftId, activistId))
 }
 
 export function useDeleteAction() {

@@ -1,0 +1,233 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
+import { activistsApi } from '@/features/activists/api'
+import { ApiError } from '@/lib/api'
+import { renderWithProviders } from '@/test/render'
+import type { ActionDetail, ActivistRef, ActivistSummary, MeResponse, ShiftView } from '@/types/api'
+import { ActionDetailPage } from './ActionDetailPage'
+import { actionsApi } from './api'
+
+vi.mock('sonner', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('sonner')>()),
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
+
+const me: MeResponse = { id: 1, email: 'k@example.com', displayName: 'К', role: 'COORDINATOR', status: 'ACTIVE' }
+
+const marko: ActivistRef = {
+  id: 1,
+  firstName: 'Марко',
+  lastName: 'Марковић',
+  phone: '+381641234567',
+  type: 'STUDENT',
+  gender: 'MALE',
+  deleted: false,
+}
+const jelena: ActivistRef = { ...marko, id: 2, firstName: 'Јелена', lastName: 'Јовић', gender: 'FEMALE' }
+
+function summary(ref: ActivistRef): ActivistSummary {
+  return {
+    id: ref.id,
+    firstName: ref.firstName,
+    lastName: ref.lastName,
+    phone: ref.phone,
+    type: ref.type,
+    gender: ref.gender,
+    facultyOrProfession: null,
+    trainingCompleted: false,
+    accreditationMade: false,
+    accreditationGiven: false,
+    whatsappJoined: false,
+    actionCount: 0,
+  }
+}
+
+function action(over: Partial<ActionDetail> = {}, shifts?: ShiftView[]): ActionDetail {
+  return {
+    id: 5,
+    name: 'Акција Дорћол',
+    date: '2026-12-05',
+    location: 'Дорћол',
+    status: 'ACTIVE',
+    finishedAt: null,
+    shifts: shifts ?? [{ id: 10, number: 1, signups: [marko], teams: [] }],
+    ...over,
+  }
+}
+
+const twoShifts: ShiftView[] = [
+  { id: 10, number: 1, signups: [marko], teams: [] },
+  { id: 11, number: 2, signups: [jelena], teams: [] },
+]
+
+function renderPage(id = 5) {
+  return renderWithProviders(<ActionDetailPage />, { me, route: `/akcije/${id}`, path: '/akcije/:id' })
+}
+
+describe('ActionDetailPage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+
+  it('showsHeaderAndSignups', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Акција Дорћол' })).toBeInTheDocument()
+    expect(screen.getByText('5. децембар 2026.')).toBeInTheDocument()
+    expect(screen.getByText('Активна')).toBeInTheDocument()
+    expect(screen.getByText('Пријављени (1)')).toBeInTheDocument()
+    expect(screen.getByText('Марко Марковић')).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+  })
+
+  it('unknownActionShowsMessage', async () => {
+    vi.spyOn(actionsApi, 'get').mockRejectedValue(new ApiError(404, 'NOT_FOUND', []))
+    renderPage(99)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Акција не постоји или је обрисана.')
+  })
+
+  it('shiftTabsOnlyWithTwoShifts', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, twoShifts))
+    renderPage()
+
+    const tab1 = await screen.findByRole('tab', { name: 'Смена 1' })
+    expect(screen.getByRole('tab', { name: 'Смена 2' })).toBeInTheDocument()
+    expect(screen.getByText('Марко Марковић')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Смена 2' }))
+
+    expect(await screen.findByText('Јелена Јовић')).toBeInTheDocument()
+    expect(tab1).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('removeSignupCallsDelete', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+    const remove = vi
+      .spyOn(actionsApi, 'removeSignup')
+      .mockResolvedValue(action({}, [{ id: 10, number: 1, signups: [], teams: [] }]))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Уклони Марко Марковић' }))
+
+    await vi.waitFor(() => expect(remove).toHaveBeenCalledWith(10, 1))
+    expect(await screen.findByText('Пријављени (0)')).toBeInTheDocument()
+    expect(screen.queryByText('Марко Марковић')).not.toBeInTheDocument()
+  })
+
+  it('pickerExcludesAlreadySignedUp', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+    vi.spyOn(activistsApi, 'list').mockResolvedValue({
+      items: [summary(marko), summary(jelena)],
+      page: 0,
+      size: 50,
+      totalElements: 2,
+      hasNext: false,
+    })
+    const add = vi
+      .spyOn(actionsApi, 'addSignups')
+      .mockResolvedValue(action({}, [{ id: 10, number: 1, signups: [marko, jelena], teams: [] }]))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Додај из листе' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Додај из листе' })
+
+    const signed = await within(dialog).findByRole('checkbox', { name: /Марко Марковић/ })
+    expect(signed).toBeDisabled()
+    expect(within(dialog).getByText('већ пријављен')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Додај изабране (0)' })).toBeDisabled()
+
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Јелена Јовић/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Додај изабране (1)' }))
+
+    await vi.waitFor(() => expect(add).toHaveBeenCalledWith(10, [2]))
+    expect(await screen.findByText('Пријављени (2)')).toBeInTheDocument()
+  })
+
+  it('finishAsksConfirmation', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+    const finish = vi
+      .spyOn(actionsApi, 'finish')
+      .mockResolvedValue(action({ status: 'FINISHED', finishedAt: '2026-12-05T18:30:00Z' }))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Заврши акцију' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByText(
+        'Након завршетка акција се више не може мењати. Сви активисти у тимовима добијају +1 акцију.',
+      ),
+    ).toBeInTheDocument()
+    expect(finish).not.toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Заврши акцију' }))
+
+    await vi.waitFor(() => expect(finish).toHaveBeenCalledWith(5))
+    expect(await screen.findByText(/^Акција је завршена /)).toBeInTheDocument()
+  })
+
+  it('finishConfirmDisabledWhilePending', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+    vi.spyOn(actionsApi, 'finish').mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Заврши акцију' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Заврши акцију' }))
+
+    await vi.waitFor(() => expect(within(dialog).getByRole('button', { name: 'Заврши акцију' })).toBeDisabled())
+  })
+
+  it('finishConflictRefreshes', async () => {
+    const get = vi
+      .spyOn(actionsApi, 'get')
+      .mockResolvedValueOnce(action())
+      .mockResolvedValue(action({ status: 'FINISHED', finishedAt: '2026-12-05T18:30:00Z' }))
+    vi.spyOn(actionsApi, 'finish').mockRejectedValue(new ApiError(409, 'ACTION_FINISHED', []))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Заврши акцију' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Заврши акцију' }))
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Акција је већ завршена.'))
+    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText(/^Акција је завршена /)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Заврши акцију' })).not.toBeInTheDocument()
+  })
+
+  it('finishedActionIsReadOnly', async () => {
+    const deleted: ActivistRef = { ...jelena, deleted: true }
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(
+      action({ status: 'FINISHED', finishedAt: '2026-12-05T18:30:00Z' }, [
+        { id: 10, number: 1, signups: [marko, deleted], teams: [] },
+      ]),
+    )
+    renderPage()
+
+    expect(await screen.findByText('Акција је завршена 5. децембар 2026.')).toBeInTheDocument()
+    expect(screen.getByText('Завршена')).toBeInTheDocument()
+    expect(screen.getByText('Јелена Јовић (обрисан)')).toBeInTheDocument()
+    for (const name of ['Заврши акцију', 'Измени', 'Обриши', 'Додај из листе', 'Налепи листу']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+    expect(screen.queryByRole('button', { name: /^Уклони/ })).not.toBeInTheDocument()
+  })
+
+  it('deleteActionNavigatesToList', async () => {
+    vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+    const remove = vi.spyOn(actionsApi, 'remove').mockResolvedValue(undefined)
+    const { router } = renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Обриши' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Обрисати акцију?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Обриши' }))
+
+    await vi.waitFor(() => expect(remove).toHaveBeenCalledWith(5))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/akcije'))
+    expect(toast.success).toHaveBeenCalledWith('Акција је обрисана')
+  })
+})

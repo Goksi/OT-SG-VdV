@@ -1,14 +1,13 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { ActionDetailPage } from '@/features/actions/ActionDetailPage'
 import { ActionsPage } from '@/features/actions/ActionsPage'
 import { ActivistDetailPage } from '@/features/activists/ActivistDetailPage'
 import { ActivistsPage } from '@/features/activists/ActivistsPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { PendingPage } from '@/features/auth/PendingPage'
 import { UsersPage } from '@/features/users/UsersPage'
-import { strings } from '@/i18n/strings'
 import { AppShell } from './AppShell'
 import { RequireActive, RequireAdmin, SessionRoot } from './guards'
-import { Placeholder } from './Placeholder'
 
 export const appRoutes: RouteObject[] = [
   {
@@ -27,7 +26,7 @@ export const appRoutes: RouteObject[] = [
           { path: '/aktivisti', element: <ActivistsPage /> },
           { path: '/aktivisti/:id', element: <ActivistDetailPage /> },
           { path: '/akcije', element: <ActionsPage /> },
-          { path: '/akcije/:id', element: <Placeholder title={strings.nav.actions} /> },
+          { path: '/akcije/:id', element: <ActionDetailPage /> },
           {
             path: '/korisnici',
             element: (
