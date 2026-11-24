@@ -23,10 +23,20 @@ export const strings = {
   },
   nav: {
     label: 'Главна навигација',
+    menu: 'Мени',
     activists: 'Активисти',
     actions: 'Акције',
     users: 'Корисници',
     pendingCount: (n: number) => `На чекању: ${n}`,
+  },
+  about: {
+    title: 'О апликацији',
+    description: 'Верзије апликације',
+    frontendVersion: 'Фронтенд верзија',
+    backendVersion: 'Бекенд верзија',
+    loading: 'Учитавање',
+    unavailable: 'Недоступно',
+    footer: 'Студенти су победили <3',
   },
   auth: {
     logout: 'Одјави се',
