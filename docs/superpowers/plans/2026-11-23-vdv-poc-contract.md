@@ -10,17 +10,18 @@ A change to anything in this file (an endpoint, a DTO field, an error code) is m
 
 ## C0. Phase map
 
-Both plans use the same seven phases, so the two sides can move feature by feature together.
+Both plans use the same eight phases, so the two sides can move feature by feature together.
 
 | Phase | Backend (`ot-sg-vdv-be/`) | Frontend (`ot-sg-vdv-fe/`) | Done when |
 |---|---|---|---|
 | **1 Foundation** | BE-1 scaffold, backend CI + build, BE-2 error format | FE-1 tooling + brand + frontend CI, FE-2 API client | Both PR checks ("Java tests", "Lint, test & build") green on the `feature/initial` → `develop` PR |
 | **2 Auth & users** | BE-3 users/bootstrap, BE-4 Google login + security, BE-5 user admin API | FE-3 login/pending/shell, FE-4 Users page | Bootstrap admin can sign in, approve a second account, which then sees the app |
 | **3 Activists** | BE-6 phone, BE-7 names, BE-8 CRUD, BE-9 search | FE-5 list, FE-6 form, FE-7 detail | Activists can be created, searched, filtered, edited and deleted from a phone |
-| **4 Actions & sign-ups** | BE-10 actions, BE-11 sign-ups, BE-12 paste preview | FE-8 actions list, FE-9 action detail, FE-10 paste import | A two-shift action can be filled by picking and by pasting a WhatsApp list |
-| **5 Teams** | BE-13 generator, BE-14 team endpoints | FE-11 team board | Teams can be generated, rearranged (tap and drag) and flagged |
-| **6 Finish & PWA** | BE-15 finish action + history | FE-12 PWA + install + `/pocetna` | Ending an action updates counts and history; app installs |
-| **7 Release** | BE-16 container check | FE-13 end-to-end + docs | Full stack runs in Docker; deploy checklist handed over |
+| **4 PWA** | — (no backend tasks) | FE-12 PWA + install + `/pocetna` | App installs on a phone; `/pocetna` is served, not the SPA |
+| **5 Actions & sign-ups** | BE-10 actions, BE-11 sign-ups, BE-12 paste preview | FE-8 actions list, FE-9 action detail, FE-10 paste import | A two-shift action can be filled by picking and by pasting a WhatsApp list |
+| **6 Teams** | BE-13 generator, BE-14 team endpoints | FE-11 team board | Teams can be generated, rearranged (tap and drag) and flagged |
+| **7 Finish** | BE-15 finish action + history | — (no frontend tasks; finish UI is FE-9, history FE-7) | Ending an action updates counts and history |
+| **8 Release** | BE-16 container check | FE-13 end-to-end + docs | Full stack runs in Docker; deploy checklist handed over |
 
 **Dependencies:** a frontend phase's automated tests mock the API and need only this contract, so FE phase N can start as soon as FE phase N−1 is done. Its **manual verification step** needs backend phase N merged. FE-13 needs every backend phase done. The ot-sg-deploy scaffold is run by BE-1; FE-1 runs the same command, which is a no-op for files that already exist, so either side can start first.
 
@@ -219,7 +220,7 @@ ImportPreview     { matched: [{ line, activist: ActivistRef, alreadySignedUp }],
 | D28 | Actions page | **Tabs Активне / Завршене**. |
 | D29 | Install prompt | **Dismissible banner** + iOS hint. |
 | D30 | Regenerate with ticked flags | **Reset, warned in the confirm dialog**. |
-| D31 | Plan structure | **Separate backend and frontend plans** with the same seven phases, plus this shared contract. |
+| D31 | Plan structure | **Separate backend and frontend plans** with the same eight phases, plus this shared contract. |
 | D32 | CI pipelines for tests? | **Same as OT-Prostori**: `backend.yml` + `frontend.yml` on PRs into `develop`, copied verbatim from the ot-sg-deploy templates (identical to OT-Prostori's), part of Phase 1 (§C1a). |
 | D33 | Login finds a user by email whose stored Google subject differs (account recreated)? | **Re-link**: overwrite the stored subject, keep role and status. |
 | D34 | Google ID token without a `name` claim? | `display_name` = **email local part** (before `@`). |

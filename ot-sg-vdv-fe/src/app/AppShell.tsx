@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import logo from '@/assets/ssg-logo-white.png'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth/useMe'
+import { InstallBanner } from '@/features/pwa/InstallBanner'
 import { strings } from '@/i18n/strings'
 import { BottomNav } from './BottomNav'
 import { HeaderMenu } from './HeaderMenu'
@@ -32,6 +33,7 @@ export function AppShell() {
       <BottomNav />
       <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-8 md:pl-56">
         <Outlet />
+        <InstallBanner />
       </div>
     </div>
   )

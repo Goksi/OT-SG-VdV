@@ -299,7 +299,11 @@ Search rule: tokens of `NameNormalizer.normalize(q)` must each be contained in `
 - [ ] **Step 1: Failing tests:** `searchCyrillicMatchesLatin` (`q=Ђорђ` finds `Đorđević`); `searchByTwoTokens` (`marko mar` finds Marko Marković, not Marko Petrović); `searchByLocalPhone` (`064123` finds `+381641234567`); `filtersCombine` (STUDENT + FEMALE + trainingCompleted=true → exact subset); `falseFilterMatchesFalse` (`whatsappJoined=false`); `excludesDeleted`; `sortedByLastFirstId`; `paging` (120 rows, size 50 → page index 2 has 20, `hasNext=false`); `sizeCappedAt100`.
 - [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5:** Commit `feat(be): activist search, filters and paging`.
 
-## Phase 4 — Actions & sign-ups
+## Phase 4 — PWA
+
+No backend tasks: frontend-only phase (FE-12, installable PWA and `/pocetna`).
+
+## Phase 5 — Actions & sign-ups
 
 **Exit criteria:** actions with 1–2 shifts can be created, edited (incl. 2→1), deleted while active; activists can be signed up and removed per shift; the paste preview returns matched / ambiguous / not found as in §B3.4.
 
@@ -335,7 +339,7 @@ Search rule: tokens of `NameNormalizer.normalize(q)` must each be contained in `
   - Preview (activists: Марко Марковић `+381641234567`, Marko Petrović, Ana Ilić, Ana Jovanović; Ana Ilić already signed up): `phoneMatch` (`064/123-45-67` → Марко Марковић); `unknownPhoneIsNotFoundWithNormalizedPhone` (`065 999 8888` → PHONE, `+381659998888`); `invalidPhoneIsNotFound`; `latinNameMatchesCyrillic` (`Marko Markovic`); `reversedOrder` (`Markovic Marko`); `singleTokenAmbiguous` (`Ana` → 2 candidates, Ilić `alreadySignedUp: true`); `nameNotFoundSplitsName` (`Petar Petrović Njegoš` → firstName `Petar`, lastName `Petrović Njegoš`); `samePersonByPhoneAndNameAppearsOnce` (`0641234567` + `Marko Marković` → one matched entry); `alreadySignedUpFlagged`; `deletedActivistsNeverMatch`; `finishedShiftIs409`; `textOver20000Is400`.
 - [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5:** Commit `feat(be): paste-import preview with phone and name matching`.
 
-## Phase 5 — Teams
+## Phase 6 — Teams
 
 **Exit criteria:** teams can be generated per §B3.5, regenerated, created empty, deleted when empty, rearranged, and flagged; every team endpoint refuses a finished action.
 
@@ -370,7 +374,7 @@ Search rule: tokens of `NameNormalizer.normalize(q)` must each be contained in `
 - [ ] **Step 1: Failing tests:** `generateCreatesTeamsFromSignups` (4 sign-ups → teams 1, 2 of 2); `regenerateReplacesTeamsAndFlags` (flags reset to false, numbers restart at 1); `createEmptyGetsNextNumber` (teams 1, 2 exist; delete empty team 1; create → number 3; team 2 keeps its number); `deleteNonEmptyIs409TeamNotEmpty`; `assignMovesBetweenTeams`; `assignNullUnassigns`; `assignNotSignedUpIs400NotSignedUp`; `assignTeamOfOtherShiftIs400TeamNotInShift`; `patchFlags` (only provided fields change); `everyTeamEndpointOnFinishedIs409` (parameterized over the five endpoints).
 - [ ] **Step 2–4:** FAIL → implement → PASS. **Step 5:** Commit `feat(be): team generation and manual team management`.
 
-## Phase 6 — Finish action & history
+## Phase 7 — Finish action & history
 
 **Exit criteria:** ending an action is atomic and idempotent; counts and participation follow the spec; every write on a finished action returns 409; activist detail shows history.
 
@@ -391,7 +395,7 @@ Search rule: tokens of `NameNormalizer.normalize(q)` must each be contained in `
   - `finishedReadOnlyMatrix` (parameterized: PUT action, DELETE action, add sign-up, remove sign-up, import-preview, generate, create team, assign, patch team, delete team → all 409 `ACTION_FINISHED`).
 - [ ] **Step 2–4:** FAIL → implement → `./mvnw -B verify` (whole suite) PASS. **Step 5:** Commit `feat(be): idempotent end-action with participation history`.
 
-## Phase 7 — Release
+## Phase 8 — Release
 
 **Exit criteria:** the backend container builds, migrates and reports healthy in the full compose stack.
 
