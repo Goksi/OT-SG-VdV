@@ -1,0 +1,28 @@
+# Local development only: Postgres on localhost for a backend run with ./mvnw spring-boot:run.
+#   docker compose -f docker-compose.dev.yml up -d
+# Standalone (no docker-compose.yml needed). Credentials come from the repo-root .env, the same ones the backend's
+# local profile reads. Its own project name and volume keep it apart from the full stack in docker-compose.yml.
+# Deliberately not named docker-compose.override.yml, which Compose would merge automatically on the server.
+name: ot-sg-vdv-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ot-sg-vdv-dev-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata: {}

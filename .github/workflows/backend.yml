@@ -1,0 +1,38 @@
+name: Backend CI
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "ot-sg-vdv-be/**"
+      - ".github/workflows/backend.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Java tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ot-sg-vdv-be
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: ot-sg-vdv-be/pom.xml
+
+      # Maven comes preinstalled on ubuntu-latest runners.
+      # Integration tests use Testcontainers (postgres:16-alpine); Docker is preinstalled on ubuntu-latest.
+      - name: Run tests
+        run: mvn -B -ntp verify

@@ -24,3 +24,9 @@ hs_err_pid*
 replay_pid*
 
 .idea
+
+# Local env, dependencies and build output
+.env
+node_modules/
+target/
+dist/
