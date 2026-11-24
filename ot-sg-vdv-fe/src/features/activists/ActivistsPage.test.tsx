@@ -99,4 +99,13 @@ describe('ActivistsPage', () => {
     renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
     expect(await screen.findByText('Нема активиста за изабране филтере.')).toBeInTheDocument()
   })
+
+  it('fabOpensCreateForm', async () => {
+    vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Додај активисту' }))
+    expect(await screen.findByText('Нови активиста')).toBeInTheDocument()
+    expect(screen.getByLabelText('Име')).toHaveValue('')
+  })
 })

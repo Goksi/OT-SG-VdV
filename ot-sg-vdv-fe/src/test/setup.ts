@@ -30,6 +30,7 @@ Element.prototype.hasPointerCapture ??= function hasPointerCapture() {
   return false
 }
 Element.prototype.releasePointerCapture ??= function releasePointerCapture() {}
+Element.prototype.setPointerCapture ??= function setPointerCapture() {}
 
 afterEach(() => {
   cleanup()

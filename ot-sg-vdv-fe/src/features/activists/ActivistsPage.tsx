@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Search } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { Page } from '@/app/AppShell'
 import { ListState } from '@/components/patterns/list-state'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +11,7 @@ import { strings } from '@/i18n/strings'
 import { formatPhone } from '@/lib/format'
 import type { ActivistSummary } from '@/types/api'
 import { ActivistFilters } from './ActivistFilters'
+import { ActivistFormSheet } from './ActivistFormSheet'
 import { filterFromParams } from './filter'
 import { useActivists } from './api'
 
@@ -20,6 +21,7 @@ export function ActivistsPage() {
   const [params, setParams] = useSearchParams()
   const filter = useMemo(() => filterFromParams(params), [params])
   const [search, setSearch] = useState(filter.q ?? '')
+  const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -92,6 +94,16 @@ export function ActivistsPage() {
         )}
       </ListState>
       <div className="h-20" aria-hidden />
+
+      <button
+        type="button"
+        aria-label={strings.activists.add}
+        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:bottom-6"
+        onClick={() => setCreating(true)}
+      >
+        <Plus className="size-6" />
+      </button>
+      <ActivistFormSheet open={creating} onOpenChange={setCreating} />
     </Page>
   )
 }
