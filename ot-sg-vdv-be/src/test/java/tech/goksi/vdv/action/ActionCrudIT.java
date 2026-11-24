@@ -162,6 +162,35 @@ class ActionCrudIT {
   }
 
   @Test
+  void update2To1DeletesShift2SignupsAndTeams() throws Exception {
+    long id = createdId(body("Акција", "2026-12-01", 2));
+    long activist =
+        jdbc.queryForObject(
+            "insert into activist (first_name, last_name, phone, type, gender, search_first_name, search_last_name)"
+                + " values ('Ана', 'Ана', '+381641111111', 'STUDENT', 'FEMALE', 'ana', 'ana') returning id",
+            Long.class);
+    for (int number : new int[] {1, 2}) {
+      long shift =
+          jdbc.queryForObject("select id from shift where action_id = ? and number = ?", Long.class, id, number);
+      long signup =
+          jdbc.queryForObject(
+              "insert into shift_signup (shift_id, activist_id) values (?, ?) returning id", Long.class, shift, activist);
+      long team =
+          jdbc.queryForObject("insert into team (shift_id, number) values (?, 1) returning id", Long.class, shift);
+      jdbc.update("insert into team_member (team_id, signup_id) values (?, ?)", team, signup);
+    }
+
+    update(id, body("Акција", "2026-12-01", 1))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.shifts", hasSize(1)))
+        .andExpect(jsonPath("$.shifts[0].signups", hasSize(1)))
+        .andExpect(jsonPath("$.shifts[0].teams[0].members", hasSize(1)));
+    for (String table : new String[] {"shift_signup", "team", "team_member"}) {
+      assertThat(jdbc.queryForObject("select count(*) from " + table, Integer.class)).as(table).isEqualTo(1);
+    }
+  }
+
+  @Test
   void deleteActive() throws Exception {
     long id = createdId(body("Акција", "2026-12-01", 2));
     remove(id).andExpect(status().isNoContent());

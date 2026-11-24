@@ -55,7 +55,6 @@ public class ActionService {
   @Transactional(readOnly = true)
   public List<ActionSummary> list(ActionStatus status) {
     Sort order = status == ActionStatus.ACTIVE ? ACTIVE_ORDER : FINISHED_ORDER;
-    // signupCount is 0 until sign-ups exist; BE-11 computes it.
-    return actions.findByStatus(status, order).stream().map(a -> ActionSummary.of(a, 0)).toList();
+    return mapper.toSummaries(actions.findByStatus(status, order));
   }
 }

@@ -1,5 +1,7 @@
 package tech.goksi.vdv.activist;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -43,7 +45,7 @@ class ActivistCrudIT {
 
   @BeforeEach
   void setUp() {
-    jdbc.execute("TRUNCATE activist CASCADE");
+    jdbc.execute("TRUNCATE activist, action CASCADE");
     coordinator = sessions.cookieFor(sessions.activeCoordinator());
   }
 
@@ -241,6 +243,50 @@ class ActivistCrudIT {
     softDelete(id).andExpect(status().isNotFound());
     Integer rows = jdbc.queryForObject("select count(*) from activist where id = ?", Integer.class, id);
     org.assertj.core.api.Assertions.assertThat(rows).isEqualTo(1);
+  }
+
+  /** Inserts an action with one shift, one sign-up of the activist and a team holding it; returns the action id. */
+  private long actionWithTeam(long activistId, String status) {
+    long action =
+        jdbc.queryForObject(
+            "insert into action (name, action_date, location, status, finished_at)"
+                + " values ('A', '2026-12-01', 'L', ?, case when ? = 'FINISHED' then now() end) returning id",
+            Long.class,
+            status,
+            status);
+    long shift =
+        jdbc.queryForObject("insert into shift (action_id, number) values (?, 1) returning id", Long.class, action);
+    long signup =
+        jdbc.queryForObject(
+            "insert into shift_signup (shift_id, activist_id) values (?, ?) returning id", Long.class, shift, activistId);
+    long team = jdbc.queryForObject("insert into team (shift_id, number) values (?, 1) returning id", Long.class, shift);
+    jdbc.update("insert into team_member (team_id, signup_id) values (?, ?)", team, signup);
+    return action;
+  }
+
+  @Test
+  void softDeleteRemovesFromActiveShiftsButNotFinished() throws Exception {
+    long id = createdId(valid());
+    long active = actionWithTeam(id, "ACTIVE");
+    long finished = actionWithTeam(id, "FINISHED");
+
+    softDelete(id).andExpect(status().isNoContent());
+
+    assertThat(jdbc.queryForList("select a.status from shift_signup s join shift sh on sh.id = s.shift_id"
+                + " join action a on a.id = sh.action_id", String.class))
+        .containsExactly("FINISHED");
+    assertThat(jdbc.queryForObject("select count(*) from team_member", Integer.class)).isEqualTo(1);
+    mvc.perform(get("/api/actions/" + active).cookie(coordinator))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.shifts[0].signups", hasSize(0)))
+        .andExpect(jsonPath("$.shifts[0].teams", hasSize(1)))
+        .andExpect(jsonPath("$.shifts[0].teams[0].members", hasSize(0)));
+    mvc.perform(get("/api/actions/" + finished).cookie(coordinator))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.shifts[0].signups[*].id", contains((int) id)))
+        .andExpect(jsonPath("$.shifts[0].signups[0].deleted").value(true))
+        .andExpect(jsonPath("$.shifts[0].teams[0].members[*].id", contains((int) id)))
+        .andExpect(jsonPath("$.shifts[0].teams[0].members[0].deleted").value(true));
   }
 
   @Test
