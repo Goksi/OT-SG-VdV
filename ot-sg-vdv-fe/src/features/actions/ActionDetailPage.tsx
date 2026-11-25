@@ -128,12 +128,12 @@ function Detail({ action }: { action: ActionDetail }) {
           </TabsList>
           {action.shifts.map((s) => (
             <TabsContent key={s.id} value={String(s.number)} className="pt-2">
-              <ShiftPanel shift={s} readOnly={!active} />
+              <ShiftPanel shift={s} shiftCount={action.shifts.length} readOnly={!active} />
             </TabsContent>
           ))}
         </Tabs>
       ) : (
-        action.shifts.map((s) => <ShiftPanel key={s.id} shift={s} readOnly={!active} />)
+        action.shifts.map((s) => <ShiftPanel key={s.id} shift={s} shiftCount={action.shifts.length} readOnly={!active} />)
       )}
 
       {active && (
