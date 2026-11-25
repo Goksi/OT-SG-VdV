@@ -199,7 +199,7 @@ export const strings = {
       finish: 'Заврши акцију',
       confirmFinishTitle: 'Завршити акцију?',
       confirmFinishText:
-        'Након завршетка акција се више не може мењати. Сви активисти у тимовима добијају +1 акцију.',
+        'Након завршетка акција се више не може мењати. Сваки активиста добија +1 акцију за сваку смену у којој је у тиму.',
       finished: 'Акција је завршена',
       /** The formatted date already ends with a full stop. */
       finishedBanner: (date: string) => `Акција је завршена ${date}`,
