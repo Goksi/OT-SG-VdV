@@ -2,6 +2,7 @@ package tech.goksi.vdv.signup;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -17,6 +18,8 @@ public interface ShiftSignupRepository extends JpaRepository<ShiftSignup, Long> 
       order by a.searchLastName, a.searchFirstName, a.id
       """)
   List<ShiftSignup> findByShiftIds(Collection<Long> shiftIds);
+
+  Optional<ShiftSignup> findByShiftIdAndActivistId(long shiftId, long activistId);
 
   @Query("select s.activist.id from ShiftSignup s where s.shift.id = :shiftId and s.activist.id in :activistIds")
   Set<Long> findSignedUpActivistIds(long shiftId, Collection<Long> activistIds);

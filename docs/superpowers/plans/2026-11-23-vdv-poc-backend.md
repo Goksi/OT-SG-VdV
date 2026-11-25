@@ -26,7 +26,7 @@
 ## Review Focus
 
 1. **Phones typed the WhatsApp way** — `064/123-45-67`, `+381 64 123 4567`, `00381641234567`, `381641234567`, `(064) 1234567` must all become `+381641234567`, in the activist API and paste matching alike, so one person never becomes two. Pinned in BE-6 and BE-12.
-2. **Double-tap on "end action"** (two concurrent finish requests) — exactly one +1 per activist and one set of participation rows; the second request gets 409 `ACTION_FINISHED`. Pinned in BE-15 (concurrency test).
+2. **Double-tap on "end action"** (two concurrent finish requests) — exactly one +1 per (activist, shift in a team) — a double-shift activist gets +2, never +4 — and one set of participation rows; the second request gets 409 `ACTION_FINISHED`. Pinned in BE-15 (concurrency test).
 3. **Suspended while a tab is open** — the very next request with the old cookie returns 401 `ACCOUNT_SUSPENDED` and clears the cookie. Pinned in BE-4.
 4. **Soft-deleted activist in history** — deleting removes them from ACTIVE shifts and teams, but finished actions still list them (`deleted: true`) and their participation stays. Pinned in BE-11 and BE-15.
 5. **Same person pasted twice** (as phone and as name, or Latin vs Cyrillic spelling) — appears once in `matched`. Pinned in BE-12.
@@ -142,7 +142,7 @@ This maximizes student+citizen pairs (`min(|S|, |C|)`) first, then male+female p
 `FinishActionService.finish(long actionId)` in one `@Transactional`:
 1. `actionRepository.findByIdForUpdate(id)` (`@Lock(PESSIMISTIC_WRITE)` → `SELECT … FOR UPDATE`); FINISHED → `ApiException(ACTION_FINISHED)`.
 2. Native `INSERT INTO participation … SELECT` over `team_member ⨝ shift_signup ⨝ team ⨝ shift` for this action, `ON CONFLICT (activist_id, shift_id) DO NOTHING`.
-3. `UPDATE activist SET action_count = action_count + 1 WHERE id IN (SELECT DISTINCT activist_id FROM participation WHERE action_id = :id)`.
+3. `UPDATE activist a SET action_count = a.action_count + p.n FROM (SELECT activist_id, count(*) AS n FROM participation WHERE action_id = :id GROUP BY activist_id) p WHERE a.id = p.activist_id` — +1 per participation row, i.e. per shift in which the activist is in a team (double shift = +2; spec "Ending an action", contract D23).
 4. Status FINISHED, `finished_at = now()`.
 
 Idempotency = row lock + state check; the unique constraint is the backstop. **Read-only:** every mutating method on an action, shift, sign-up or team first calls `ActionGuard.lockActive…`, which takes the same row lock and throws `ACTION_FINISHED` — so a mutation and a finish on one action serialize.
@@ -384,12 +384,13 @@ No backend tasks: frontend-only phase (FE-12, installable PWA and `/pocetna`).
 
 **Interfaces:** Produces `FinishActionService.finish(long actionId): ActionDetail` (§B3.6); `ParticipationRepository.findByActivistIdWithAction(long)`, grouped into `ParticipationView` (newest `action_date` first, shifts sorted by number).
 
-- [ ] **Step 1: Failing tests** (fixture: action with 2 shifts; A in a team in both shifts; B in a team in shift 1; C signed up to shift 1 but in no team; D not signed up):
-  - `finishIncrementsOncePerActionForTeamMembersOnly` → A +1 (not +2), B +1, C +0, D +0.
-  - `participationRowsPerShift` → A 2 rows, B 1, C 0, with `shift_number` and `team_number`.
+- [ ] **Step 1: Failing tests** (fixture: action with 2 shifts; A in a team in both shifts (double shift); B in a team in shift 1; C signed up to shift 1 but in no team; D not signed up; E in a team in shift 1 and signed up but unassigned in shift 2):
+  - `finishIncrementsPerShiftInTeam` → A +2, B +1, C +0, D +0, E +1.
+  - `participationRowsPerShift` → A 2 rows, B 1, C 0, E 1, with `shift_number` and `team_number`.
   - `actionBecomesFinishedWithTimestamp`.
-  - `secondFinishIs409AndDoesNotIncrement` → A still +1.
-  - `concurrentFinishIncrementsOnce` (`FinishActionConcurrencyIT`, **not** `@Transactional`: two threads released by a `CountDownLatch` call `finish` → exactly one succeeds, one gets `ApiException(ACTION_FINISHED)`; A +1 only; A has 2 participation rows).
+  - `secondFinishIs409AndDoesNotIncrement` → A still +2, B still +1.
+  - `concurrentFinishIncrementsOnce` (`FinishActionConcurrencyIT`, **not** `@Transactional`: two threads released by a `CountDownLatch` call `finish` → exactly one succeeds, one gets `ApiException(ACTION_FINISHED)`; A +2 only (not +4); A has 2 participation rows).
+  - `oneShiftActionIncrementsByOne` → a one-shift action: team member +1.
   - `activistDetailShowsHistory` → `GET /api/activists/{A}` participations `[{actionName, actionDate, shiftCount: 2, shifts: [{1, n}, {2, m}]}]`.
   - `historyKeepsDeletedActivist` → soft-delete B after finishing → action detail still shows B in their team with `deleted: true`.
   - `finishedReadOnlyMatrix` (parameterized: PUT action, DELETE action, add sign-up, remove sign-up, import-preview, generate, create team, assign, patch team, delete team → all 409 `ACTION_FINISHED`).

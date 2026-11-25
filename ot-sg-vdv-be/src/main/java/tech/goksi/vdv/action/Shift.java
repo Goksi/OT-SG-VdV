@@ -54,4 +54,13 @@ public class Shift {
   public int getNextTeamNumber() {
     return nextTeamNumber;
   }
+
+  /** Hands out the next team number and advances the counter. */
+  public int takeNextTeamNumber() {
+    return nextTeamNumber++;
+  }
+
+  public void resetTeamNumbers() {
+    nextTeamNumber = 1;
+  }
 }

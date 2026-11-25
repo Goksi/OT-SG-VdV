@@ -20,7 +20,7 @@ Both plans use the same eight phases, so the two sides can move feature by featu
 | **4 PWA** | — (no backend tasks) | FE-12 PWA + install + `/pocetna` | App installs on a phone; `/pocetna` is served, not the SPA |
 | **5 Actions & sign-ups** | BE-10 actions, BE-11 sign-ups, BE-12 paste preview | FE-8 actions list, FE-9 action detail, FE-10 paste import | A two-shift action can be filled by picking and by pasting a WhatsApp list |
 | **6 Teams** | BE-13 generator, BE-14 team endpoints | FE-11 team board | Teams can be generated, rearranged (tap and drag) and flagged |
-| **7 Finish** | BE-15 finish action + history | — (no frontend tasks; finish UI is FE-9, history FE-7) | Ending an action updates counts and history |
+| **7 Finish** | BE-15 finish action + history | FE-14 finish-confirm wording (finish UI is FE-9, history FE-7) | Ending an action updates counts (+1 per shift in a team) and history |
 | **8 Release** | BE-16 container check | FE-13 end-to-end + docs | Full stack runs in Docker; deploy checklist handed over |
 
 **Dependencies:** a frontend phase's automated tests mock the API and need only this contract, so FE phase N can start as soon as FE phase N−1 is done. Its **manual verification step** needs backend phase N merged. FE-13 needs every backend phase done. The ot-sg-deploy scaffold is run by BE-1; FE-1 runs the same command, which is a no-op for files that already exist, so either side can start first.
@@ -212,7 +212,7 @@ ImportPreview     { matched: [{ line, activist: ActivistRef, alreadySignedUp }],
 | D20 | Where matching runs | **Backend preview endpoint**; confirm posts activist IDs. |
 | D21 | DnD vs tap-to-move | **Both everywhere**: tap-to-move on all devices, drag only with a mouse. |
 | D22 | Team names | **"Тим N"** for one-shift actions, **"Смена N Тим N"** for two-shift actions; numbers stable per shift (not renumbered on delete), regeneration restarts at 1. |
-| D23 | Participation granularity | **One record per (activist, shift)** with team number; +1 count per action. |
+| D23 | Participation granularity | **One record per (activist, shift)** with team number; **+1 count per participation record**, i.e. per shift in a team (double shift = +2). Changed 2026-11-25 from "+1 per action". |
 | D24 | Activist list loading | **Server paging, 50/page**, "Load more". |
 | D25 | Activist form UI | **Vaul drawer** per brand (no separate form route). |
 | D26 | Logo/icon | **suss.png** for PWA icons/favicon; **red SSG logo** on the login screen. |

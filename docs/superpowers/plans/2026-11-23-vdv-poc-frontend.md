@@ -262,7 +262,15 @@ Automated tests mock the API (`vi.mock` of the feature `api.ts` modules, or a st
 
 ## Phase 7 — Finish action & history
 
-No frontend tasks: backend-only phase (BE-15). The "Заврши акцију" UI is built in FE-9 and the participation history in FE-7; this phase's manual check (against backend Phase 7) is ending an action and seeing the history on the activist detail page.
+The "Заврши акцију" UI is built in FE-9 and the participation history in FE-7. The only frontend change is the confirm wording, because counting changed to +1 per shift in a team (spec "Ending an action", contract D23, 2026-11-25).
+
+### FE-14: Finish-confirm wording for per-shift counting
+
+**Files:** Modify `src/i18n/strings.ts` (finish confirm text), `src/features/actions/ActionDetailPage.test.tsx`
+
+- [ ] **Step 1: Failing test:** update the existing finish-confirm test to expect "Након завршетка акција се више не може мењати. Сваки активиста добија +1 акцију за сваку смену у којој је у тиму."
+- [ ] **Step 2–4:** FAIL → change the string → PASS (`npm run lint`, `npm test`, `npm run build`).
+- [ ] **Step 5:** Manual check (backend Phase 7): an activist in a team in both shifts of a two-shift action goes from N to N+2 after ending it; one in a team in one shift goes to N+1; the history on the activist detail page lists both shifts. Commit `fix(fe): finish confirm explains per-shift counting`.
 
 ## Phase 8 — Release
 
