@@ -30,6 +30,7 @@ describe('PhoneInstallScreen', () => {
   it('iosSafariShowsSafariSteps', () => {
     setup('ios-safari')
     expect(screen.getByText('Скролујте и изаберите „Додај на почетни екран“.')).toBeInTheDocument()
+    expect(screen.queryByText(/горе десно, поред адресе/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Настави у претраживачу' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Инсталирај' })).not.toBeInTheDocument()
   })
@@ -39,6 +40,12 @@ describe('PhoneInstallScreen', () => {
     expect(
       screen.getByText(/^Додирните дугме Подели \(квадрат са стрелицом нагоре\) горе десно/),
     ).toBeInTheDocument()
+    expect(screen.queryByText(/на дну екрана/)).not.toBeInTheDocument()
+  })
+
+  it('focusesTitleOnMount', () => {
+    setup('android-manual')
+    expect(screen.getByRole('heading', { name: 'Инсталирајте апликацију' })).toHaveFocus()
   })
 
   it('isLabelledDialog', () => {

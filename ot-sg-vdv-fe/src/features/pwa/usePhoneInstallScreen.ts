@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { detectPhone, isStandalone } from './device'
 import { clearInstallPrompt, getInstallPrompt, subscribeInstallPrompt } from './installPromptStore'
 
@@ -35,10 +35,20 @@ export function usePhoneInstallScreen(): {
 
   const install = useCallback(async () => {
     if (!deferred) return
-    await deferred.prompt()
-    clearInstallPrompt() // the browser allows one prompt per event
-    dismiss()
+    try {
+      await deferred.prompt()
+    } catch {
+      // A rejected prompt (e.g. InvalidStateError) must not surface as an unhandled rejection.
+    } finally {
+      clearInstallPrompt() // the browser allows one prompt per event
+      dismiss()
+    }
   }, [deferred, dismiss])
+
+  useEffect(() => {
+    window.addEventListener('appinstalled', dismiss)
+    return () => window.removeEventListener('appinstalled', dismiss)
+  }, [dismiss])
 
   let variant: InstallScreenVariant | null = null
   if (phone && !standalone && !dismissed) {

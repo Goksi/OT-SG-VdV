@@ -115,6 +115,37 @@ describe('usePhoneInstallScreen', () => {
     expect(getInstallPrompt()).toBeNull()
   })
 
+  it('appinstalledClosesScreen', () => {
+    stubUa(UA.android)
+    const { result } = renderHook(() => usePhoneInstallScreen())
+    fireInstallPrompt()
+    expect(result.current.variant).toBe('android-install')
+
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'))
+    })
+    expect(result.current.variant).toBeNull()
+  })
+
+  it('installClosesScreenWhenPromptRejects', async () => {
+    stubUa(UA.android)
+    const prompt = vi.fn().mockRejectedValue(new Error('InvalidStateError'))
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt,
+      userChoice: Promise.resolve({ outcome: 'dismissed', platform: 'web' }),
+    })
+    act(() => {
+      window.dispatchEvent(event)
+    })
+    const { result } = renderHook(() => usePhoneInstallScreen())
+    expect(result.current.variant).toBe('android-install')
+
+    await act(() => result.current.install())
+
+    expect(prompt).toHaveBeenCalledTimes(1)
+    expect(result.current.variant).toBeNull()
+  })
+
   it('storageFailureDoesNotCrash', () => {
     stubUa(UA.android)
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {

@@ -1,6 +1,5 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { clearInstallPrompt, getInstallPrompt, subscribeInstallPrompt } from './installPromptStore'
-
 import { detectPhone, isStandalone } from './device'
 
 const DISMISS_KEY = 'vdv.installDismissed'

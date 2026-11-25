@@ -1,4 +1,5 @@
-import { EllipsisVertical, Share } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { Share } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import type { InstallScreenVariant } from './usePhoneInstallScreen'
@@ -30,7 +31,11 @@ export function PhoneInstallScreen({
   const steps = stepsFor(variant)
   const isIos = variant === 'ios-safari' || variant === 'ios-chrome'
   const canInstall = variant === 'android-install'
-  const StepIcon = isIos ? Share : EllipsisVertical
+  const titleRef = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    titleRef.current?.focus()
+  }, [])
 
   return (
     <div
@@ -42,7 +47,7 @@ export function PhoneInstallScreen({
       <div className="mx-auto flex min-h-full max-w-sm flex-col gap-6 px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-1 flex-col items-center gap-4 text-center">
           <img src="/pwa-192x192.png" alt="" width={96} height={96} className="size-24 rounded-2xl" />
-          <h1 id="install-screen-title" className="text-2xl font-semibold">
+          <h1 ref={titleRef} tabIndex={-1} id="install-screen-title" className="text-2xl font-semibold outline-none">
             {t.title}
           </h1>
           <p className="text-sm text-muted-foreground">{t.lead}</p>
@@ -59,7 +64,7 @@ export function PhoneInstallScreen({
                     {i + 1}
                   </span>
                   <span>
-                    {i === 0 && <StepIcon aria-hidden="true" className="mr-1 inline size-4 align-text-bottom" />}
+                    {i === 0 && isIos && <Share aria-hidden="true" className="mr-1 inline size-4 align-text-bottom" />}
                     {step}
                   </span>
                 </li>
