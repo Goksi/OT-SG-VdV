@@ -1,17 +1,24 @@
 package tech.goksi.vdv.activist;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tech.goksi.vdv.action.Action;
+import tech.goksi.vdv.action.Participation;
+import tech.goksi.vdv.action.ParticipationRepository;
 import tech.goksi.vdv.activist.dto.ActivistDetail;
 import tech.goksi.vdv.activist.dto.ActivistFilter;
 import tech.goksi.vdv.activist.dto.ActivistRequest;
 import tech.goksi.vdv.activist.dto.ActivistSummary;
+import tech.goksi.vdv.activist.dto.ParticipationView;
 import tech.goksi.vdv.common.web.PageResponse;
 import tech.goksi.vdv.signup.ShiftSignupRepository;
 import tech.goksi.vdv.common.error.ApiException;
@@ -32,11 +39,17 @@ public class ActivistService {
   private final PhoneNormalizer phoneNormalizer;
   private final ShiftSignupRepository signups;
 
+  private final ParticipationRepository participations;
+
   public ActivistService(
-      ActivistRepository repository, PhoneNormalizer phoneNormalizer, ShiftSignupRepository signups) {
+      ActivistRepository repository,
+      PhoneNormalizer phoneNormalizer,
+      ShiftSignupRepository signups,
+      ParticipationRepository participations) {
     this.repository = repository;
     this.phoneNormalizer = phoneNormalizer;
     this.signups = signups;
+    this.participations = participations;
   }
 
   @Transactional
@@ -77,8 +90,26 @@ public class ActivistService {
   }
 
   private ActivistDetail detail(Activist activist) {
-    // Participation history is filled once finished actions exist (BE-15).
-    return ActivistDetail.of(activist, List.of());
+    return ActivistDetail.of(activist, history(activist.getId()));
+  }
+
+  /** One entry per finished action, newest first; {@code shiftCount} is the action's, not the activist's. */
+  private List<ParticipationView> history(long activistId) {
+    Map<Action, List<Participation>> byAction =
+        participations.findByActivistIdWithAction(activistId).stream()
+            .collect(Collectors.groupingBy(Participation::getAction, LinkedHashMap::new, Collectors.toList()));
+    return byAction.entrySet().stream()
+        .map(
+            e ->
+                new ParticipationView(
+                    e.getKey().getId(),
+                    e.getKey().getName(),
+                    e.getKey().getDate(),
+                    e.getKey().getShifts().size(),
+                    e.getValue().stream()
+                        .map(p -> new ParticipationView.ShiftTeam(p.getShiftNumber(), p.getTeamNumber()))
+                        .toList()))
+        .toList();
   }
 
   /** Normalizes the phone and checks live uniqueness; {@code selfId} is the activist being updated, if any. */

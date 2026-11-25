@@ -24,8 +24,16 @@ public class ActionController {
 
   private final ActionService service;
 
-  public ActionController(ActionService service) {
+  private final FinishActionService finishService;
+
+  public ActionController(ActionService service, FinishActionService finishService) {
     this.service = service;
+    this.finishService = finishService;
+  }
+
+  @PostMapping("/{id}/finish")
+  public ActionDetail finish(@PathVariable long id) {
+    return finishService.finish(id);
   }
 
   /** {@code status} defaults to ACTIVE when omitted. */
