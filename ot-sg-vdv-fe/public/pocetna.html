@@ -4,7 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#B40000" />
-    <title>Од врата до врата</title>
+    <title>Стари град - Врата до врата · Stari grad - Vrata do Vrata</title>
+    <meta
+      name="description"
+      content="Stari grad - Vrata do Vrata: an app for managing the activists and actions of a door-to-door campaign."
+    />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/pwa-192x192.png" type="image/png" sizes="192x192" />
     <style>
@@ -33,14 +37,16 @@
       }
       img { width: 96px; height: 96px; }
       h1 { margin: 16px 0 12px; font-size: 1.75rem; color: #B40000; }
+      h2 { margin: 0 0 12px; font-size: 1.375rem; color: #B40000; }
       p { margin: 0 0 16px; }
+      hr { margin: 24px 0; border: 0; border-top: 1px solid #E5D6CC; }
       .org { font-weight: 600; }
       a.cta {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         min-height: 44px;
-        padding: 0 24px;
+        padding: 8px 24px;
         border-radius: 6px;
         background: #B40000;
         color: #fff;
@@ -53,13 +59,22 @@
   <body>
     <main>
       <img src="/pwa-192x192.png" width="96" height="96" alt="Студенти Старог града" />
-      <h1>Од врата до врата</h1>
+      <h1>Стари град - Врата до врата</h1>
       <p>
         Апликација за управљање активистима и акцијама кампање од врата до врата: евиденција
         активиста, организација акција и распоређивање тимова на терену.
       </p>
       <p class="org">Општински тим Стари град</p>
-      <a class="cta" href="/">Отвори апликацију</a>
+      <hr />
+      <section lang="en">
+        <h2>Stari grad - Vrata do Vrata</h2>
+        <p>
+          An app for managing the activists and actions of a door-to-door campaign: keeping activist records,
+          organizing actions and assigning teams in the field.
+        </p>
+        <p class="org">Municipal team Stari grad</p>
+      </section>
+      <a class="cta" href="/">Отвори апликацију / Open the app</a>
     </main>
   </body>
 </html>

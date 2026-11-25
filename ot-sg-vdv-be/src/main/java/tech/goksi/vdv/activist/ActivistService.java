@@ -13,6 +13,7 @@ import tech.goksi.vdv.activist.dto.ActivistFilter;
 import tech.goksi.vdv.activist.dto.ActivistRequest;
 import tech.goksi.vdv.activist.dto.ActivistSummary;
 import tech.goksi.vdv.common.web.PageResponse;
+import tech.goksi.vdv.signup.ShiftSignupRepository;
 import tech.goksi.vdv.common.error.ApiException;
 import tech.goksi.vdv.common.error.ErrorCode;
 import tech.goksi.vdv.common.error.FieldErrorCode;
@@ -29,10 +30,13 @@ public class ActivistService {
 
   private final ActivistRepository repository;
   private final PhoneNormalizer phoneNormalizer;
+  private final ShiftSignupRepository signups;
 
-  public ActivistService(ActivistRepository repository, PhoneNormalizer phoneNormalizer) {
+  public ActivistService(
+      ActivistRepository repository, PhoneNormalizer phoneNormalizer, ShiftSignupRepository signups) {
     this.repository = repository;
     this.phoneNormalizer = phoneNormalizer;
+    this.signups = signups;
   }
 
   @Transactional
@@ -64,6 +68,8 @@ public class ActivistService {
   @Transactional
   public void softDelete(long id) {
     live(id).softDelete();
+    // D16: drop the activist from ACTIVE actions only; finished actions keep them (shown as deleted).
+    signups.deleteActiveByActivistId(id);
   }
 
   private Activist live(long id) {
