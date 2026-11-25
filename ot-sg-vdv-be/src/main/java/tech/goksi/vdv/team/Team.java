@@ -35,6 +35,21 @@ public class Team {
 
   protected Team() {}
 
+  public Team(Shift shift, int number) {
+    this.shift = shift;
+    this.number = number;
+  }
+
+  /** Applies only the provided flags. */
+  public void updateFlags(Boolean materialGiven, Boolean buildingTagGiven) {
+    if (materialGiven != null) {
+      this.materialGiven = materialGiven;
+    }
+    if (buildingTagGiven != null) {
+      this.buildingTagGiven = buildingTagGiven;
+    }
+  }
+
   public Long getId() {
     return id;
   }
