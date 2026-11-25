@@ -1,6 +1,8 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { clearInstallPrompt, getInstallPrompt, subscribeInstallPrompt } from './installPromptStore'
 
+import { detectPhone, isStandalone } from './device'
+
 const DISMISS_KEY = 'vdv.installDismissed'
 
 function readDismissed(): boolean {
@@ -9,13 +11,6 @@ function readDismissed(): boolean {
   } catch {
     return false // private mode / blocked storage
   }
-}
-
-function isStandalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  )
 }
 
 /** iPhone/iPad; iPadOS 13+ reports itself as a touch-capable Mac. */
@@ -35,6 +30,7 @@ export function useInstallPrompt(): {
   const [dismissed, setDismissed] = useState(readDismissed)
   const [standalone] = useState(isStandalone)
   const [ios] = useState(() => !isStandalone() && detectIos())
+  const [phone] = useState(() => detectPhone() !== null) // phones get the full-screen install screen instead
 
   const install = useCallback(async () => {
     if (!deferred) return
@@ -52,5 +48,5 @@ export function useInstallPrompt(): {
   }, [])
 
   const canInstall = deferred !== null
-  return { visible: !standalone && !dismissed && (canInstall || ios), canInstall, isIos: ios, install, dismiss }
+  return { visible: !standalone && !phone && !dismissed && (canInstall || ios), canInstall, isIos: ios, install, dismiss }
 }
