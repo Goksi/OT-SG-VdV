@@ -16,7 +16,7 @@ public interface ParticipationRepository extends JpaRepository<Participation, Lo
       """)
   List<Participation> findByActivistIdWithAction(long activistId);
 
-  /** One row per (activist, shift) in a team of this action; a repeat is ignored (the unique key is the backstop). */
+  /** One row per (activist, shift) in a team of this action; a repeat row is ignored, which only prevents duplicate rows; double counting is prevented by the action row lock plus the FINISHED check in the caller. */
   @Modifying
   @Query(
       value =
@@ -33,7 +33,10 @@ public interface ParticipationRepository extends JpaRepository<Participation, Lo
       nativeQuery = true)
   int insertForAction(long actionId);
 
-  /** +1 per participation row of the action, so a double-shift activist gets +2. */
+  /**
+   * +1 per participation row of the action, so a double-shift activist gets +2. Counts every row, so it must run
+   * exactly once per action: the action row lock and FINISHED check in the caller guarantee that, not the unique key.
+   */
   @Modifying
   @Query(
       value =

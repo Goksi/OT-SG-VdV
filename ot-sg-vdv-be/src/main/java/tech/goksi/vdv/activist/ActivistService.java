@@ -12,6 +12,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.goksi.vdv.action.Action;
+import tech.goksi.vdv.action.ActionRepository;
 import tech.goksi.vdv.action.Participation;
 import tech.goksi.vdv.action.ParticipationRepository;
 import tech.goksi.vdv.activist.dto.ActivistDetail;
@@ -40,16 +41,19 @@ public class ActivistService {
   private final ShiftSignupRepository signups;
 
   private final ParticipationRepository participations;
+  private final ActionRepository actions;
 
   public ActivistService(
       ActivistRepository repository,
       PhoneNormalizer phoneNormalizer,
       ShiftSignupRepository signups,
-      ParticipationRepository participations) {
+      ParticipationRepository participations,
+      ActionRepository actions) {
     this.repository = repository;
     this.phoneNormalizer = phoneNormalizer;
     this.signups = signups;
     this.participations = participations;
+    this.actions = actions;
   }
 
   @Transactional
@@ -80,7 +84,11 @@ public class ActivistService {
 
   @Transactional
   public void softDelete(long id) {
-    live(id).softDelete();
+    Activist activist = live(id);
+    // Lock the activist's ACTIVE actions first (same lock as finish, action row before activist row) and only then
+    // write: a finish in flight has either completed (action no longer ACTIVE, skipped) or waits for us.
+    actions.lockActiveByActivistId(id);
+    activist.softDelete();
     // D16: drop the activist from ACTIVE actions only; finished actions keep them (shown as deleted).
     signups.deleteActiveByActivistId(id);
   }
