@@ -158,7 +158,7 @@ describe('ActionDetailPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(
       within(dialog).getByText(
-        'Након завршетка акција се више не може мењати. Сви активисти у тимовима добијају +1 акцију.',
+        'Након завршетка акција се више не може мењати. Сваки активиста добија +1 акцију за сваку смену у којој је у тиму.',
       ),
     ).toBeInTheDocument()
     expect(finish).not.toHaveBeenCalled()
