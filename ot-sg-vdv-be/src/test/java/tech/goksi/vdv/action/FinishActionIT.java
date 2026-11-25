@@ -196,6 +196,41 @@ class FinishActionIT {
   }
 
   @Test
+  void anonymousFinishIs401AndChangesNothing() throws Exception {
+    mvc.perform(post("/api/actions/" + actionId + "/finish").with(csrf()))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+    assertStillActiveUntouched();
+  }
+
+  @Test
+  void pendingUserFinishIs403AndChangesNothing() throws Exception {
+    Cookie pending = sessions.cookieFor(sessions.pending());
+    mvc.perform(post("/api/actions/" + actionId + "/finish").cookie(pending).with(csrf()))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+    assertStillActiveUntouched();
+  }
+
+  private void assertStillActiveUntouched() {
+    assertThat(jdbc.queryForObject("select status from action where id = ?", String.class, actionId))
+        .isEqualTo("ACTIVE");
+    assertThat(jdbc.queryForObject("select count(*) from participation", Integer.class)).isZero();
+    assertThat(jdbc.queryForObject("select sum(action_count) from activist", Integer.class)).isZero();
+  }
+
+  @Test
+  void deletingActivistInActiveActionRemovesThemFromIt() throws Exception {
+    send(delete("/api/activists/" + b), null).andExpect(status().isNoContent());
+
+    send(get("/api/actions/" + actionId), null)
+        .andExpect(jsonPath("$.shifts[0].teams[0].members", hasSize(2)))
+        .andExpect(jsonPath("$.shifts[0].signups[?(@.id == " + b + ")]").isEmpty());
+  }
+
+  @Test
   void unknownActionIs404() throws Exception {
     finish(999999L).andExpect(status().isNotFound());
   }

@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+import tech.goksi.vdv.activist.ActivistService;
 import tech.goksi.vdv.common.error.ApiException;
 import tech.goksi.vdv.common.error.ErrorCode;
 import tech.goksi.vdv.support.IntegrationTest;
@@ -24,6 +26,8 @@ class FinishActionConcurrencyIT {
 
   @Autowired FinishActionService finishService;
   @Autowired JdbcTemplate jdbc;
+  @Autowired ActivistService activistService;
+  @Autowired TransactionTemplate tx;
 
   long actionId;
   long activistId;
@@ -99,5 +103,71 @@ class FinishActionConcurrencyIT {
         .isEqualTo(2);
     assertThat(jdbc.queryForObject("select count(*) from participation where activist_id = ?", Integer.class, activistId))
         .isEqualTo(2);
+  }
+
+  /**
+   * Holds the action's row lock in a separate transaction (what a finish in flight does), starts the soft delete,
+   * and only releases after the delete has demonstrably blocked on that lock; the delete then sees FINISHED.
+   */
+  @Test
+  void softDeleteWaitsForActionLockAndKeepsFinishedMembership() throws Exception {
+    CountDownLatch locked = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    try {
+      Future<?> holder =
+          pool.submit(
+              () ->
+                  tx.executeWithoutResult(
+                      status -> {
+                        jdbc.queryForObject("select id from action where id = ? for update", Long.class, actionId);
+                        locked.countDown();
+                        try {
+                          release.await();
+                        } catch (InterruptedException e) {
+                          Thread.currentThread().interrupt();
+                        }
+                        jdbc.update("insert into participation (activist_id, action_id, shift_id, shift_number, team_number)"
+                            + " select su.activist_id, s.action_id, s.id, s.number, 1 from shift_signup su"
+                            + " join shift s on s.id = su.shift_id where s.action_id = ?", actionId);
+                        jdbc.update("update activist set action_count = 2 where id = ?", activistId);
+                        jdbc.update("update action set status = 'FINISHED', finished_at = now() where id = ?", actionId);
+                      }));
+      assertThat(locked.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+
+      Future<?> delete = pool.submit(() -> activistService.softDelete(activistId));
+      // The delete must be blocked on the action lock, not finished.
+      long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+      boolean waiting = false;
+      while (!waiting && System.nanoTime() < deadline) {
+        waiting =
+            jdbc.queryForObject(
+                    "select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query ilike '%for update%'",
+                    Integer.class)
+                > 0;
+        if (!waiting) {
+          Thread.sleep(50);
+        }
+      }
+      assertThat(waiting).as("soft delete blocks on the action row lock").isTrue();
+      assertThat(delete.isDone()).isFalse();
+
+      release.countDown();
+      holder.get(10, java.util.concurrent.TimeUnit.SECONDS);
+      delete.get(10, java.util.concurrent.TimeUnit.SECONDS);
+    } finally {
+      release.countDown();
+      pool.shutdownNow();
+    }
+
+    assertThat(jdbc.queryForObject("select count(*) from shift_signup where activist_id = ?", Integer.class, activistId))
+        .isEqualTo(2);
+    assertThat(jdbc.queryForObject("select count(*) from team_member", Integer.class)).isEqualTo(2);
+    assertThat(jdbc.queryForObject("select count(*) from participation where activist_id = ?", Integer.class, activistId))
+        .isEqualTo(2);
+    assertThat(jdbc.queryForObject("select action_count from activist where id = ?", Integer.class, activistId))
+        .isEqualTo(2);
+    assertThat(jdbc.queryForObject("select deleted_at is not null from activist where id = ?", Boolean.class, activistId))
+        .isTrue();
   }
 }
