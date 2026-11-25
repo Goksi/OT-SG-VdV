@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/lib/api'
 import { isValidId } from '@/features/activists/api'
 import { queryKeys } from '@/lib/query-keys'
@@ -40,16 +40,28 @@ export function useAction(id: number) {
   })
 }
 
+let startCounter = 0
+/** Per client: the start order of the newest mutation whose response has been written, per action id. */
+const appliedStart = new WeakMap<QueryClient, Map<number, number>>()
+
 /**
  * Shared by every action, shift and team mutation: the backend answers with the whole `ActionDetail`,
- * which replaces the cached one; the lists are refetched.
+ * which replaces the cached one; the lists are refetched. Responses can arrive out of order (two quick
+ * drags), and the hooks do not know the action id up front (so no mutation `scope`); instead each mutation
+ * remembers when it started and a response is not written over one from a later-started mutation.
  */
 export function useActionMutation<V>(fn: (variables: V) => Promise<ActionDetail>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: (saved) => {
-      queryClient.setQueryData(queryKeys.action(saved.id), saved)
+    onMutate: () => ++startCounter,
+    onSuccess: (saved, _variables, started) => {
+      let applied = appliedStart.get(queryClient)
+      if (!applied) appliedStart.set(queryClient, (applied = new Map()))
+      if ((applied.get(saved.id) ?? 0) < started) {
+        applied.set(saved.id, started)
+        queryClient.setQueryData(queryKeys.action(saved.id), saved)
+      }
       void queryClient.invalidateQueries({ queryKey: queryKeys.actionsAll })
     },
     onError: (e) => {

@@ -19,6 +19,7 @@ export function TeamCard({
   members,
   team,
   readOnly,
+  deleting = false,
   onOpenMember,
   onDelete,
   onPatch,
@@ -28,6 +29,7 @@ export function TeamCard({
   members: ActivistRef[]
   team?: TeamView
   readOnly: boolean
+  deleting?: boolean
   onOpenMember: (member: ActivistRef) => void
   onDelete?: () => void
   onPatch?: (patch: TeamPatch) => void
@@ -46,6 +48,7 @@ export function TeamCard({
               size="icon"
               className="size-11 text-destructive hover:text-destructive"
               aria-label={b.deleteTeam}
+              disabled={deleting}
               onClick={onDelete}
             >
               <Trash2 className="size-4" />

@@ -125,6 +125,7 @@ export function ShiftPanel({
               shift={shift}
               shiftCount={shiftCount}
               readOnly={readOnly}
+              deleting={deleteTeam.isPending}
               onMove={(activistId, teamId) => assign.mutate({ activistId, teamId }, fail)}
               onDeleteTeam={(teamId) => deleteTeam.mutate(teamId, fail)}
               onPatchTeam={(teamId, patch) => patchTeam.mutate({ teamId, patch }, fail)}

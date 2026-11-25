@@ -230,7 +230,7 @@ export const strings = {
       memberGender: { MALE: 'М', FEMALE: 'Ж' },
       dnd: {
         instructions:
-          'Притисните размак да подигнете активисту, стрелицама изаберите тим, размак да спустите, Esc да откажете.',
+          'Притисните размак да подигнете активисту, стрелицама изаберите тим, размак да спустите, Esc да откажете. Enter отвара избор тима.',
         start: (name: string) => `Подигнут: ${name}.`,
         over: (name: string, target: string) => `${name} је изнад: ${target}.`,
         drop: (name: string, target: string) => `${name} је премештен у: ${target}.`,

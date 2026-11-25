@@ -19,6 +19,7 @@ export function TeamBoard({
   shift,
   shiftCount,
   readOnly,
+  deleting = false,
   onMove,
   onDeleteTeam,
   onPatchTeam,
@@ -26,6 +27,7 @@ export function TeamBoard({
   shift: ShiftView
   shiftCount: number
   readOnly: boolean
+  deleting?: boolean
   onMove: (activistId: number, teamId: number | null) => void
   onDeleteTeam: (teamId: number) => void
   onPatchTeam: (teamId: number, patch: TeamPatch) => void
@@ -74,6 +76,7 @@ export function TeamBoard({
               members={t.members}
               team={t}
               readOnly={readOnly}
+              deleting={deleting}
               onOpenMember={openFor}
               onDelete={() => onDeleteTeam(t.id)}
               onPatch={(patch) => onPatchTeam(t.id, patch)}

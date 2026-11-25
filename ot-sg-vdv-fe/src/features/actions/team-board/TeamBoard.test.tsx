@@ -26,7 +26,7 @@ const shift: ShiftView = {
   ],
 }
 
-function setup(over: { shift?: ShiftView; shiftCount?: number; readOnly?: boolean } = {}) {
+function setup(over: { shift?: ShiftView; shiftCount?: number; readOnly?: boolean; deleting?: boolean } = {}) {
   const handlers = {
     onMove: vi.fn(),
     onDeleteTeam: vi.fn(),
@@ -37,6 +37,7 @@ function setup(over: { shift?: ShiftView; shiftCount?: number; readOnly?: boolea
       shift={over.shift ?? shift}
       shiftCount={over.shiftCount ?? 1}
       readOnly={over.readOnly ?? false}
+      deleting={over.deleting ?? false}
       {...handlers}
     />,
   )
@@ -150,5 +151,16 @@ describe('TeamBoard', () => {
     await userEvent.keyboard('{Escape}')
     await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('dialog', { name: 'Марко Марковић' })).toBeInTheDocument()
+  })
+
+  it('deleteButtonDisabledWhileDeleting', () => {
+    setup({ deleting: true })
+    expect(screen.getByRole('button', { name: 'Обриши тим' })).toBeDisabled()
+  })
+
+  it('screenReaderInstructionsMentionEnter', () => {
+    setup()
+    const id = chip(/Марко Марковић/).getAttribute('aria-describedby')
+    expect(document.getElementById(id!)).toHaveTextContent('Enter отвара избор тима.')
   })
 })
