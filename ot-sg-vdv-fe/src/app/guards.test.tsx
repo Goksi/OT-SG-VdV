@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { appRoutes } from '@/app/router'
@@ -35,6 +36,25 @@ function problem(status: number, code: string) {
 describe('route guards', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    sessionStorage.clear()
+  })
+
+  it('phoneSeesInstallScreenOnLogin', async () => {
+    vi.stubGlobal('navigator', {
+      ...window.navigator,
+      userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36',
+    })
+    renderApp('/login', null)
+    expect(await screen.findByRole('dialog', { name: 'Инсталирајте апликацију' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Настави у претраживачу' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findByText('Општински тим Стари град')).toBeInTheDocument()
+  })
+
+  it('desktopSeesNoInstallScreen', async () => {
+    renderApp('/login', null)
+    expect(await screen.findByText('Општински тим Стари град')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('pendingUserRedirectedToPending', async () => {

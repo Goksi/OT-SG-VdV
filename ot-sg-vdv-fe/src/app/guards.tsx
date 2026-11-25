@@ -4,16 +4,22 @@ import { Navigate, Outlet } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { signOutLocally, useIsAdmin, useMe } from '@/features/auth/useMe'
+import { PhoneInstallScreen } from '@/features/pwa/PhoneInstallScreen'
+import { usePhoneInstallScreen } from '@/features/pwa/usePhoneInstallScreen'
 import { strings } from '@/i18n/strings'
 import { onUnauthorized } from '@/lib/api'
 
 /** Root route element: any 401 from any API call signs the user out locally (contract §C3). */
 export function SessionRoot() {
   const queryClient = useQueryClient()
+  const { variant, install, dismiss } = usePhoneInstallScreen()
   useEffect(() => {
     onUnauthorized((code) => signOutLocally(queryClient, code))
     return () => onUnauthorized(null)
   }, [queryClient])
+  if (variant !== null) {
+    return <PhoneInstallScreen variant={variant} onInstall={() => void install()} onDismiss={dismiss} />
+  }
   return <Outlet />
 }
 
