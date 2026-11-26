@@ -164,4 +164,53 @@ describe('TeamBoard', () => {
     const id = chip(/Марко Марковић/).getAttribute('aria-describedby')
     expect(document.getElementById(id!)).toHaveTextContent('Enter отвара избор тима.')
   })
+  describe('accreditation warnings', () => {
+    const red = { name: 'Акредитација није наручена' }
+    const yellow = { name: 'Понети акредитацију' }
+    const withMembers = (a: ActivistRef, b: ActivistRef, c: ActivistRef): ShiftView => ({
+      ...shift,
+      signups: [a, b, c],
+      teams: [
+        { ...shift.teams[0]!, members: [a] },
+        { ...shift.teams[1]!, members: [b] },
+        shift.teams[2]!,
+      ],
+    })
+
+    it('teamMembersShowWarningByState', () => {
+      setup({ shift: withMembers({ ...marko, accreditation: 'NOT_ORDERED' }, { ...jelena, accreditation: 'MADE' }, petar) })
+      expect(within(screen.getByRole('region', { name: 'Тим 1' })).getByRole('img', red)).toBeInTheDocument()
+      expect(within(screen.getByRole('region', { name: 'Тим 2' })).getByRole('img', yellow)).toBeInTheDocument()
+    })
+
+    it('noWarningForOrderedOrGiven', () => {
+      setup({ shift: withMembers({ ...marko, accreditation: 'ORDERED' }, jelena, petar) })
+      expect(screen.queryAllByRole('img')).toHaveLength(0)
+    })
+
+    it('unassignedMemberShowsWarning', () => {
+      setup({ shift: withMembers(marko, jelena, { ...petar, accreditation: 'NOT_ORDERED' }) })
+      expect(within(screen.getByRole('region', { name: 'Нераспоређени' })).getByRole('img', red)).toBeInTheDocument()
+    })
+
+    it('deletedMemberStillShowsWarning', () => {
+      const gone: ActivistRef = { ...marko, deleted: true, accreditation: 'MADE' }
+      setup({ shift: { ...shift, signups: [gone], teams: [{ ...shift.teams[0]!, members: [gone] }] } })
+      const team = screen.getByRole('region', { name: 'Тим 1' })
+      expect(within(team).getByText('Марко Марковић (обрисан)')).toBeInTheDocument()
+      expect(within(team).getByRole('img', yellow)).toBeInTheDocument()
+    })
+
+    it('readOnlyBoardShowsNoWarnings', () => {
+      setup({ readOnly: true, shift: withMembers({ ...marko, accreditation: 'NOT_ORDERED' }, { ...jelena, accreditation: 'MADE' }, petar) })
+      expect(screen.queryAllByRole('img')).toHaveLength(0)
+    })
+
+    it('chipStillOpensMoveSheetWithWarning', async () => {
+      setup({ shift: withMembers({ ...marko, accreditation: 'NOT_ORDERED' }, jelena, petar) })
+      await userEvent.click(chip(/Марко Марковић/))
+      const sheet = await screen.findByRole('dialog', { name: /Марко Марковић/ })
+      expect(within(sheet).getByRole('button', { name: 'Тим 2' })).toBeInTheDocument()
+    })
+  })
 })

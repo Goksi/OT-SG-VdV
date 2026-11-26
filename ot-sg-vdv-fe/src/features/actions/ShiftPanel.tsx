@@ -9,6 +9,7 @@ import type { ActivistRef, ShiftView } from '@/types/api'
 import { useAssign, useCreateTeam, useDeleteTeam, useGenerateTeams, usePatchTeam, useRemoveSignup } from './api'
 import { PasteImportSheet } from './PasteImportSheet'
 import { SignupPickerSheet } from './SignupPickerSheet'
+import { AccreditationLegend, accreditationWarning } from './team-board/accreditation-warning'
 import { TeamBoard } from './team-board/TeamBoard'
 
 const d = strings.actions.detail
@@ -43,6 +44,7 @@ export function ShiftPanel({
   const patchTeam = usePatchTeam()
   const deleteTeam = useDeleteTeam()
   const hasTeams = shift.teams.length > 0
+  const showLegend = !readOnly && hasTeams && shift.signups.some((a) => accreditationWarning(a) !== null)
   const fail = { onError: (e: unknown) => toast.error(errorMessage(e)) }
 
   const runGenerate = () =>
@@ -99,6 +101,7 @@ export function ShiftPanel({
       )}
       {(hasTeams || !readOnly) && (
         <>
+          {showLegend && <AccreditationLegend />}
           <h3 className="text-base font-semibold">{b.title}</h3>
           {!readOnly && (
             <div className="flex flex-wrap gap-2">
