@@ -3,6 +3,7 @@ import { useDraggable } from '@dnd-kit/core'
 import { strings } from '@/i18n/strings'
 import { cn } from '@/lib/utils'
 import type { ActivistRef } from '@/types/api'
+import { AccreditationWarningIcon, accreditationWarning } from './accreditation-warning'
 import { memberDragId, memberName } from './member'
 
 const b = strings.actions.board
@@ -25,8 +26,10 @@ export function MemberChip({
     id: memberDragId(member.id),
     disabled: readOnly,
   })
+  const warning = readOnly ? null : accreditationWarning(member)
   const content = (
     <>
+      {warning && <AccreditationWarningIcon level={warning} />}
       <span className="break-words">{memberName(member)}</span>
       <span className="rounded bg-muted px-1 text-xs text-muted-foreground">{b.memberType[member.type]}</span>
       <span className="rounded bg-muted px-1 text-xs text-muted-foreground">{b.memberGender[member.gender]}</span>

@@ -102,6 +102,7 @@ export interface ActivistRef {
   type: ActivistType
   gender: Gender
   deleted: boolean
+  accreditation: Accreditation
 }
 
 export interface ActionRequest {
