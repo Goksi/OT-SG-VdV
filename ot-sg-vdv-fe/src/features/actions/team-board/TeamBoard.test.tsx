@@ -11,6 +11,7 @@ const marko: ActivistRef = {
   type: 'STUDENT',
   gender: 'MALE',
   deleted: false,
+  accreditation: 'GIVEN',
 }
 const jelena: ActivistRef = { ...marko, id: 2, firstName: 'Јелена', lastName: 'Јовић', gender: 'FEMALE', type: 'CITIZEN' }
 const petar: ActivistRef = { ...marko, id: 3, firstName: 'Петар', lastName: 'Петровић' }

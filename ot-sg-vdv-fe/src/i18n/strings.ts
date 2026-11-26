@@ -231,6 +231,11 @@ export const strings = {
       deleteTeam: 'Обриши тим',
       materialGiven: 'Материјал дат',
       buildingTagGiven: 'Привезак дат',
+      accreditationWarning: {
+        red: 'Акредитација није наручена',
+        yellow: 'Понети акредитацију',
+      },
+      accreditationLegendLabel: 'Значење ознака акредитације',
       moveDescription: 'Изаберите тим у који желите да преместите активисту.',
       memberType: { STUDENT: 'С', CITIZEN: 'Г' },
       memberGender: { MALE: 'М', FEMALE: 'Ж' },

@@ -12,7 +12,7 @@ vi.mock('sonner', async (importOriginal) => ({
 }))
 
 function ref(id: number, firstName: string, lastName: string): ActivistRef {
-  return { id, firstName, lastName, phone: `+3816400000${id}`, type: 'STUDENT', gender: 'MALE', deleted: false }
+  return { id, firstName, lastName, phone: `+3816400000${id}`, type: 'STUDENT', gender: 'MALE', deleted: false, accreditation: 'GIVEN' }
 }
 const marko = ref(1, 'Марко', 'Марковић')
 const jelena = ref(2, 'Јелена', 'Јовић')
