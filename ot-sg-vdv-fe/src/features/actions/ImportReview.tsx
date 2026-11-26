@@ -25,7 +25,7 @@ function refOf(a: ActivistDetail): ActivistRef {
     type: a.type,
     gender: a.gender,
     deleted: false,
-    accreditation: 'GIVEN',
+    accreditation: a.accreditation,
   }
 }
 
