@@ -15,15 +15,29 @@ const radios = (group: string) =>
 describe('ActivistFilterControls', () => {
   it('controlsAreNamedRadioGroups', () => {
     setup()
-    for (const name of ['Тип', 'Пол', 'Прошао обуку', 'Акредитација направљена', 'Акредитација дата', 'WA заједница']) {
+    for (const name of ['Тип', 'Пол', 'Прошао обуку', 'WA заједница']) {
       expect(screen.getByRole('radiogroup', { name })).toBeInTheDocument()
     }
+    expect(screen.getByRole('combobox', { name: 'Акредитација' })).toHaveTextContent('Свеједно')
     expect(radios('Прошао обуку').map((r) => r.textContent)).toEqual(['Свеједно', 'Да', 'Не'])
     expect(radios('Тип').map((r) => r.textContent)).toEqual(['Сви', 'Студент', 'Грађанин'])
   })
 
+  it('accreditationOptionsInOrder', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Акредитација' }))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Свеједно',
+      'Није наручена',
+      'Наручена',
+      'Направљена',
+      'Код активисте',
+    ])
+  })
+
   it('reflectsCurrentFilter', () => {
-    setup({ trainingCompleted: false, gender: 'MALE' })
+    setup({ trainingCompleted: false, gender: 'MALE', accreditation: 'MADE' })
+    expect(screen.getByRole('combobox', { name: 'Акредитација' })).toHaveTextContent('Направљена')
     const checked = (group: string, label: string) =>
       within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name: label })
     expect(checked('Прошао обуку', 'Не')).toHaveAttribute('aria-checked', 'true')
@@ -43,11 +57,13 @@ describe('ActivistFilterControls', () => {
     expect(first.onChange).toHaveBeenLastCalledWith('type', 'STUDENT')
 
     first.unmount()
-    const { onChange } = setup({ accreditationGiven: true, type: 'STUDENT' })
-    await click('Акредитација дата', 'Не')
-    expect(onChange).toHaveBeenLastCalledWith('accreditationGiven', 'false')
-    await click('Акредитација дата', 'Свеједно')
-    expect(onChange).toHaveBeenLastCalledWith('accreditationGiven', null)
+    const { onChange } = setup({ accreditation: 'GIVEN', type: 'STUDENT' })
+    await user.click(screen.getByRole('combobox', { name: 'Акредитација' }))
+    await user.click(screen.getByRole('option', { name: 'Наручена' }))
+    expect(onChange).toHaveBeenLastCalledWith('accreditation', 'ORDERED')
+    await user.click(screen.getByRole('combobox', { name: 'Акредитација' }))
+    await user.click(screen.getByRole('option', { name: 'Свеједно' }))
+    expect(onChange).toHaveBeenLastCalledWith('accreditation', null)
     await click('Тип', 'Сви')
     expect(onChange).toHaveBeenLastCalledWith('type', null)
   })

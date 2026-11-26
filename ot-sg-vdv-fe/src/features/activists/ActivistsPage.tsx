@@ -16,7 +16,7 @@ import { ActivistFilterSheet } from './ActivistFilterSheet'
 import { ActivistFilterControls } from './ActivistFilterControls'
 import { ActivistFormSheet } from './ActivistFormSheet'
 import { ResetFiltersButton } from './ResetFiltersButton'
-import { countActiveFilters, FLAG_KEYS, filterFromParams, type FilterKey } from './filter'
+import { countActiveFilters, FILTER_KEYS, filterFromParams, type FilterKey } from './filter'
 import { useActivists } from './api'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -57,7 +57,7 @@ export function ActivistsPage() {
   const resetFilters = () =>
     setParams(
       (p) => {
-        for (const key of ['type', 'gender', ...FLAG_KEYS]) p.delete(key)
+        for (const key of FILTER_KEYS) p.delete(key)
         return p
       },
       { replace: true },

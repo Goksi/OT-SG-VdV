@@ -1,9 +1,13 @@
 import { strings } from '../../i18n/strings'
 import type { ActivistFilter } from './api'
+import { isAccreditation } from './accreditation'
 
-export const FLAG_KEYS = ['trainingCompleted', 'accreditationMade', 'accreditationGiven', 'whatsappJoined'] as const
+export const FLAG_KEYS = ['trainingCompleted', 'whatsappJoined'] as const
 export type FlagKey = (typeof FLAG_KEYS)[number]
-export type FilterKey = 'type' | 'gender' | FlagKey
+export type FilterKey = 'type' | 'gender' | 'accreditation' | FlagKey
+
+/** Every filter key, in display order (controls, chips, count). */
+export const FILTER_KEYS: readonly FilterKey[] = ['type', 'gender', 'trainingCompleted', 'accreditation', 'whatsappJoined']
 
 /** Reads the list filter from URL search params; unknown values are ignored. */
 export function filterFromParams(params: URLSearchParams): ActivistFilter {
@@ -19,6 +23,8 @@ export function filterFromParams(params: URLSearchParams): ActivistFilter {
     if (value === 'true') filter[key] = true
     else if (value === 'false') filter[key] = false
   }
+  const accreditation = params.get('accreditation')
+  if (isAccreditation(accreditation)) filter.accreditation = accreditation
   return filter
 }
 
@@ -26,11 +32,17 @@ export function filterFromParams(params: URLSearchParams): ActivistFilter {
 export function activeFilters(filter: ActivistFilter): { key: FilterKey; label: string }[] {
   const panel = strings.activists.filterPanel
   const active: { key: FilterKey; label: string }[] = []
-  if (filter.type) active.push({ key: 'type', label: strings.activists.types[filter.type] })
-  if (filter.gender) active.push({ key: 'gender', label: strings.activists.genders[filter.gender] })
-  for (const key of FLAG_KEYS) {
-    const value = filter[key]
-    if (value !== undefined) active.push({ key, label: panel.flagValue(panel.flags[key], value) })
+  for (const key of FILTER_KEYS) {
+    if (key === 'type') {
+      if (filter.type) active.push({ key, label: strings.activists.types[filter.type] })
+    } else if (key === 'gender') {
+      if (filter.gender) active.push({ key, label: strings.activists.genders[filter.gender] })
+    } else if (key === 'accreditation') {
+      if (filter.accreditation) active.push({ key, label: strings.activists.accreditation.chip(filter.accreditation) })
+    } else {
+      const value = filter[key]
+      if (value !== undefined) active.push({ key, label: panel.flagValue(panel.flags[key], value) })
+    }
   }
   return active
 }

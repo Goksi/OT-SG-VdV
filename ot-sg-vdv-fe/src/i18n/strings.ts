@@ -111,8 +111,6 @@ export const strings = {
       gender: 'Пол',
       flags: {
         trainingCompleted: 'Прошао обуку',
-        accreditationMade: 'Акредитација направљена',
-        accreditationGiven: 'Акредитација дата',
         whatsappJoined: 'WA заједница',
       },
       flagValue: (label: string, on: boolean) => `${label}: ${on ? 'Да' : 'Не'}`,
