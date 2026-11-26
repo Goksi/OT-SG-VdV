@@ -108,11 +108,12 @@ Roles: **C** = Coordinator or Administrator, **A** = Administrator, **Any** = si
 ```
 MeResponse        { id, email, displayName, role: "COORDINATOR"|"ADMINISTRATOR", status: "PENDING"|"ACTIVE" }
 UserResponse      { id, email, displayName, role, status: "PENDING"|"ACTIVE"|"SUSPENDED", createdAt }
-ActivistRequest   { firstName*, lastName*, email?, phone*, trainingCompleted, accreditationMade, accreditationGiven,
-                    whatsappJoined, type*: "STUDENT"|"CITIZEN", facultyOrProfession?, gender*: "MALE"|"FEMALE" }
+ActivistRequest   { firstName*, lastName*, email?, phone*, trainingCompleted,
+                    accreditation*: "NOT_ORDERED"|"ORDERED"|"MADE"|"GIVEN", whatsappJoined,
+                    type*: "STUDENT"|"CITIZEN", facultyOrProfession?, gender*: "MALE"|"FEMALE" }
                     (* required; strings trimmed, "" → null; max lengths: names 100, email 320, faculty 200)
 ActivistSummary   { id, firstName, lastName, phone, type, gender, facultyOrProfession, trainingCompleted,
-                    accreditationMade, accreditationGiven, whatsappJoined, actionCount }
+                    accreditation: "NOT_ORDERED"|"ORDERED"|"MADE"|"GIVEN", whatsappJoined, actionCount }
 ActivistDetail    ActivistSummary + { email, participations: ParticipationView[] }
 ParticipationView { actionId, actionName, actionDate, shiftCount, shifts: [{ shiftNumber, teamNumber }] }  (newest action first)
 PageResponse<T>   { items: T[], page, size, totalElements, hasNext }
@@ -142,7 +143,7 @@ ImportPreview     { matched: [{ line, activist: ActivistRef, alreadySignedUp }],
 | `POST /api/users/{id}/promote` | – | `UserResponse` | A | 409 INVALID_USER_TRANSITION (not ACTIVE COORDINATOR) |
 | `POST /api/users/{id}/suspend` | – | `UserResponse` | A | 409 CANNOT_SUSPEND_ADMIN; 409 INVALID_USER_TRANSITION (not ACTIVE) |
 | `POST /api/users/{id}/reactivate` | – | `UserResponse` (→ ACTIVE, role kept) | A | 409 INVALID_USER_TRANSITION (not SUSPENDED) |
-| `GET /api/activists` | `q, type, gender, trainingCompleted, accreditationMade, accreditationGiven, whatsappJoined, page=0, size=50 (max 100)` | `PageResponse<ActivistSummary>` sorted last, first, id | C | – |
+| `GET /api/activists` | `q, type, gender, trainingCompleted, accreditation, whatsappJoined, page=0, size=50 (max 100)` | `PageResponse<ActivistSummary>` sorted last, first, id | C | – |
 | `GET /api/activists/{id}` | – | `ActivistDetail` | C | 404 (also if deleted) |
 | `POST /api/activists` | `ActivistRequest` | 201 `ActivistDetail` | C | 400 VALIDATION_FAILED, 409 PHONE_TAKEN / EMAIL_TAKEN |
 | `PUT /api/activists/{id}` | `ActivistRequest` | `ActivistDetail` | C | same + 404 |
@@ -226,5 +227,6 @@ ImportPreview     { matched: [{ line, activist: ActivistRef, alreadySignedUp }],
 | D34 | Google ID token without a `name` claim? | `display_name` = **email local part** (before `@`). |
 | D35 | Frontend route paths | **Serbian Latin**: `/aktivisti`, `/aktivisti/:id`, `/akcije`, `/akcije/:id`, `/korisnici`. API paths stay English. |
 | D36 | Activist list filters | **Drawer + desktop left panel** (plan 2026-11-24-activist-filters-drawer): type/gender Сви/…; each flag Свеједно/Да/Не (`=true\|false`); live apply; summary chips wrap. Supersedes the §F3 chip row. |
+| D37 | Accreditation model | **One state** `accreditation`: NOT_ORDERED (default, „Није наручена") / ORDERED („Наручена") / MADE („Направљена") / GIVEN („Код активисте"); any transition allowed. V6 backfill: given→GIVEN, else made→MADE, else NOT_ORDERED. Form and filter use a dropdown; the filter takes one state (`accreditation=<STATE>`), Свеједно = none. Supersedes the two accreditation flags in D36 and §F3 (plan 2026-11-26-accreditation-state). |
 | D-lang | Brand skill says Latin copy; spec says Cyrillic | **Cyrillic** (spec; the skill defers to the user's language). |
 | D-algo | Planner defaults confirmed in the summary | Team generation per backend plan §B3.5 (sort by normalized last/first name then id; 1 person → team of 1; odd leftover joins the team it improves most). |

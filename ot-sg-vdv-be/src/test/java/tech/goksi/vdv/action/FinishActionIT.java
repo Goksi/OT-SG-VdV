@@ -93,9 +93,10 @@ class FinishActionIT {
     body.put("firstName", "Име");
     body.put("lastName", lastName);
     body.put("phone", String.format("064%07d", 1000000 + i));
-    for (String flag : List.of("trainingCompleted", "accreditationMade", "accreditationGiven", "whatsappJoined")) {
+    for (String flag : List.of("trainingCompleted", "whatsappJoined")) {
       body.put(flag, false);
     }
+    body.put("accreditation", "NOT_ORDERED");
     body.put("type", "STUDENT");
     body.put("gender", "MALE");
     return read(send(post("/api/activists"), body).andExpect(status().isCreated())).get("id").asLong();

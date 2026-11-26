@@ -58,9 +58,10 @@ class TeamIT {
     body.put("firstName", "Име");
     body.put("lastName", lastName);
     body.put("phone", String.format("064%07d", 1000000 + i));
-    for (String flag : List.of("trainingCompleted", "accreditationMade", "accreditationGiven", "whatsappJoined")) {
+    for (String flag : List.of("trainingCompleted", "whatsappJoined")) {
       body.put(flag, false);
     }
+    body.put("accreditation", "NOT_ORDERED");
     body.put("type", i % 2 == 0 ? "STUDENT" : "CITIZEN");
     body.put("gender", i < 2 ? "MALE" : "FEMALE");
     return idOf(send(post("/api/activists"), body).andExpect(status().isCreated()));
