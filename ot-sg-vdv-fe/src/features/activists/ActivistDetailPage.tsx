@@ -75,8 +75,7 @@ function Detail({ activist }: { activist: ActivistDetail }) {
     [f.gender, a.genders[activist.gender]],
     [activist.type === 'STUDENT' ? f.faculty : f.profession, activist.facultyOrProfession ?? a.detail.empty],
     [f.trainingCompleted, yesNo(activist.trainingCompleted)],
-    [f.accreditationMade, yesNo(activist.accreditationMade)],
-    [f.accreditationGiven, yesNo(activist.accreditationGiven)],
+    [a.accreditation.label, a.accreditation.states[activist.accreditation]],
     [f.whatsappJoined, yesNo(activist.whatsappJoined)],
     [a.detail.actionCount, String(activist.actionCount)],
   ]

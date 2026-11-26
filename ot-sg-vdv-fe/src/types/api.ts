@@ -44,14 +44,15 @@ export interface UserResponse {
   createdAt: string
 }
 
+export type Accreditation = 'NOT_ORDERED' | 'ORDERED' | 'MADE' | 'GIVEN'
+
 export interface ActivistRequest {
   firstName: string
   lastName: string
   email: string | null
   phone: string
   trainingCompleted: boolean
-  accreditationMade: boolean
-  accreditationGiven: boolean
+  accreditation: Accreditation
   whatsappJoined: boolean
   type: ActivistType
   facultyOrProfession: string | null
@@ -67,8 +68,7 @@ export interface ActivistSummary {
   gender: Gender
   facultyOrProfession: string | null
   trainingCompleted: boolean
-  accreditationMade: boolean
-  accreditationGiven: boolean
+  accreditation: Accreditation
   whatsappJoined: boolean
   actionCount: number
 }

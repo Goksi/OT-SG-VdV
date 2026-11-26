@@ -17,8 +17,7 @@ function activist(id: number, firstName: string, lastName: string): ActivistSumm
     gender: 'MALE',
     facultyOrProfession: null,
     trainingCompleted: false,
-    accreditationMade: false,
-    accreditationGiven: false,
+    accreditation: 'NOT_ORDERED',
     whatsappJoined: false,
     actionCount: 3,
   }

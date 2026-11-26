@@ -21,8 +21,7 @@ function summary(id: number, phone: string): ActivistSummary {
     gender: 'MALE',
     facultyOrProfession: null,
     trainingCompleted: false,
-    accreditationMade: false,
-    accreditationGiven: false,
+    accreditation: 'NOT_ORDERED',
     whatsappJoined: false,
   } as ActivistSummary
 }

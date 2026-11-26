@@ -15,8 +15,7 @@ const existing: ActivistDetail = {
   gender: 'FEMALE',
   facultyOrProfession: 'Програмер',
   trainingCompleted: true,
-  accreditationMade: false,
-  accreditationGiven: false,
+  accreditation: 'NOT_ORDERED',
   whatsappJoined: true,
   actionCount: 4,
   email: 'jovana@example.com',
@@ -101,8 +100,7 @@ describe('ActivistFormSheet', () => {
       email: null,
       phone: '064 123 4567',
       trainingCompleted: true,
-      accreditationMade: false,
-      accreditationGiven: false,
+      accreditation: 'NOT_ORDERED',
       whatsappJoined: false,
       type: 'STUDENT',
       facultyOrProfession: 'ФОН',
@@ -111,6 +109,43 @@ describe('ActivistFormSheet', () => {
     expect(create).toHaveBeenCalledWith(expected)
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 9 })))
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('accreditationDefaultsToNotOrdered', async () => {
+    const create = vi.spyOn(activistsApi, 'create').mockResolvedValue({ ...existing, id: 9 })
+    renderSheet({ initial: { firstName: 'А' } })
+    expect(await screen.findByRole('combobox', { name: 'Акредитација' })).toHaveTextContent('Није наручена')
+    await userEvent.type(screen.getByLabelText('Презиме'), 'Марковић')
+    await userEvent.type(screen.getByLabelText('Телефон'), '064 123 4567')
+    await userEvent.click(screen.getByRole('radio', { name: 'Студент' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Мушко' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сачувај' }))
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ accreditation: 'NOT_ORDERED' }))
+  })
+
+  it('editKeepsAccreditation', async () => {
+    const update = vi.spyOn(activistsApi, 'update').mockResolvedValue({ ...existing })
+    renderSheet({ activist: { ...existing, accreditation: 'MADE' } })
+    expect(await screen.findByRole('combobox', { name: 'Акредитација' })).toHaveTextContent('Направљена')
+    await userEvent.click(screen.getByRole('button', { name: 'Сачувај' }))
+    expect(update).toHaveBeenCalledWith(7, expect.objectContaining({ accreditation: 'MADE' }))
+  })
+
+  it('choosingAccreditationIsSent', async () => {
+    const create = vi.spyOn(activistsApi, 'create').mockResolvedValue({ ...existing, id: 9 })
+    renderSheet()
+    await screen.findByLabelText('Име')
+    await fillRequired()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Акредитација' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Код активисте' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Сачувај' }))
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ accreditation: 'GIVEN' }))
+  })
+
+  it('noAccreditationSwitches', async () => {
+    renderSheet()
+    await screen.findByLabelText('Име')
+    expect(screen.queryByRole('switch', { name: /Акредитација/ })).not.toBeInTheDocument()
   })
 
   it('serverFieldErrorShown', async () => {
