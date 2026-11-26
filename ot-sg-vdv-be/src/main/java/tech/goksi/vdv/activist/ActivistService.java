@@ -1,17 +1,25 @@
 package tech.goksi.vdv.activist;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tech.goksi.vdv.action.Action;
+import tech.goksi.vdv.action.ActionRepository;
+import tech.goksi.vdv.action.Participation;
+import tech.goksi.vdv.action.ParticipationRepository;
 import tech.goksi.vdv.activist.dto.ActivistDetail;
 import tech.goksi.vdv.activist.dto.ActivistFilter;
 import tech.goksi.vdv.activist.dto.ActivistRequest;
 import tech.goksi.vdv.activist.dto.ActivistSummary;
+import tech.goksi.vdv.activist.dto.ParticipationView;
 import tech.goksi.vdv.common.web.PageResponse;
 import tech.goksi.vdv.signup.ShiftSignupRepository;
 import tech.goksi.vdv.common.error.ApiException;
@@ -32,11 +40,20 @@ public class ActivistService {
   private final PhoneNormalizer phoneNormalizer;
   private final ShiftSignupRepository signups;
 
+  private final ParticipationRepository participations;
+  private final ActionRepository actions;
+
   public ActivistService(
-      ActivistRepository repository, PhoneNormalizer phoneNormalizer, ShiftSignupRepository signups) {
+      ActivistRepository repository,
+      PhoneNormalizer phoneNormalizer,
+      ShiftSignupRepository signups,
+      ParticipationRepository participations,
+      ActionRepository actions) {
     this.repository = repository;
     this.phoneNormalizer = phoneNormalizer;
     this.signups = signups;
+    this.participations = participations;
+    this.actions = actions;
   }
 
   @Transactional
@@ -67,7 +84,11 @@ public class ActivistService {
 
   @Transactional
   public void softDelete(long id) {
-    live(id).softDelete();
+    Activist activist = live(id);
+    // Lock the activist's ACTIVE actions first (same lock as finish, action row before activist row) and only then
+    // write: a finish in flight has either completed (action no longer ACTIVE, skipped) or waits for us.
+    actions.lockActiveByActivistId(id);
+    activist.softDelete();
     // D16: drop the activist from ACTIVE actions only; finished actions keep them (shown as deleted).
     signups.deleteActiveByActivistId(id);
   }
@@ -77,8 +98,26 @@ public class ActivistService {
   }
 
   private ActivistDetail detail(Activist activist) {
-    // Participation history is filled once finished actions exist (BE-15).
-    return ActivistDetail.of(activist, List.of());
+    return ActivistDetail.of(activist, history(activist.getId()));
+  }
+
+  /** One entry per finished action, newest first; {@code shiftCount} is the action's, not the activist's. */
+  private List<ParticipationView> history(long activistId) {
+    Map<Action, List<Participation>> byAction =
+        participations.findByActivistIdWithAction(activistId).stream()
+            .collect(Collectors.groupingBy(Participation::getAction, LinkedHashMap::new, Collectors.toList()));
+    return byAction.entrySet().stream()
+        .map(
+            e ->
+                new ParticipationView(
+                    e.getKey().getId(),
+                    e.getKey().getName(),
+                    e.getKey().getDate(),
+                    e.getKey().getShifts().size(),
+                    e.getValue().stream()
+                        .map(p -> new ParticipationView.ShiftTeam(p.getShiftNumber(), p.getTeamNumber()))
+                        .toList()))
+        .toList();
   }
 
   /** Normalizes the phone and checks live uniqueness; {@code selfId} is the activist being updated, if any. */
@@ -111,8 +150,7 @@ public class ActivistService {
         r.email(),
         phone,
         r.trainingCompleted(),
-        r.accreditationMade(),
-        r.accreditationGiven(),
+        r.accreditation(),
         r.whatsappJoined(),
         r.type(),
         r.facultyOrProfession(),

@@ -89,7 +89,7 @@ Coordinators enter the following data about Activists, based on what the Activis
 | Type: student or citizen | Yes |
 | Faculty (for students) or profession (for citizens) | No |
 | Whether the Activist completed the campaign training | Yes (yes/no) |
-| Whether an accreditation was made and whether it was handed over | Yes (yes/no) |
+| Accreditation status (not ordered, ordered, made, with the activist) | Yes (one of four states) |
 | Whether the Activist joined the campaign's WhatsApp community | Yes (yes/no) |
 
 The Service also records:

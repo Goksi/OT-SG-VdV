@@ -2,6 +2,7 @@ package tech.goksi.vdv.team;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -18,4 +19,8 @@ public interface TeamMemberRepository extends JpaRepository<TeamMember, Long> {
       order by a.searchLastName, a.searchFirstName, a.id
       """)
   List<TeamMember> findByShiftIds(Collection<Long> shiftIds);
+
+  Optional<TeamMember> findBySignupId(long signupId);
+
+  boolean existsByTeamId(long teamId);
 }

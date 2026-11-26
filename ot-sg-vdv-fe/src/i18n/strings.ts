@@ -1,4 +1,4 @@
-import type { ErrorCode, FieldErrorCode } from '@/types/api'
+import type { Accreditation, ErrorCode, FieldErrorCode } from '@/types/api'
 
 /**
  * Every user-facing string in the app (Serbian Cyrillic). Components import from here only;
@@ -111,14 +111,22 @@ export const strings = {
       gender: 'Пол',
       flags: {
         trainingCompleted: 'Прошао обуку',
-        accreditationMade: 'Акредитација направљена',
-        accreditationGiven: 'Акредитација дата',
         whatsappJoined: 'WA заједница',
       },
       flagValue: (label: string, on: boolean) => `${label}: ${on ? 'Да' : 'Не'}`,
       remove: (label: string) => `Уклони филтер: ${label}`,
       reset: 'Поништи',
       show: (n: number | undefined) => (n === undefined ? 'Прикажи резултате' : `Прикажи ${n}`),
+    },
+    accreditation: {
+      label: 'Акредитација',
+      states: {
+        NOT_ORDERED: 'Није наручена',
+        ORDERED: 'Наручена',
+        MADE: 'Направљена',
+        GIVEN: 'Код активисте',
+      } satisfies Record<Accreditation, string>,
+      chip: (state: Accreditation) => `Акредитација: ${strings.activists.accreditation.states[state]}`,
     },
     types: { STUDENT: 'Студент', CITIZEN: 'Грађанин' },
     genders: { MALE: 'Мушко', FEMALE: 'Женско' },
@@ -140,8 +148,6 @@ export const strings = {
       faculty: 'Факултет',
       profession: 'Занимање',
       trainingCompleted: 'Прошао обуку',
-      accreditationMade: 'Акредитација направљена',
-      accreditationGiven: 'Акредитација дата',
       whatsappJoined: 'Придружен WA заједници',
       actionCount: (n: number) => `Број акција: ${n}`,
       saved: 'Сачувано',
@@ -186,7 +192,7 @@ export const strings = {
       saved: 'Сачувано',
     },
     team: (n: number) => `Тим ${n}`,
-    shiftTeam: (shift: number, team: number) => `Смена ${shift} Тим ${team}`,
+    shiftTeam: (shift: number, team: number) => `Смена ${shift} · Тим ${team}`,
     detail: {
       back: 'Акције',
       notFound: 'Акција не постоји или је обрисана.',
@@ -199,7 +205,7 @@ export const strings = {
       finish: 'Заврши акцију',
       confirmFinishTitle: 'Завршити акцију?',
       confirmFinishText:
-        'Након завршетка акција се више не може мењати. Сви активисти у тимовима добијају +1 акцију.',
+        'Након завршетка акција се више не може мењати. Сваки активиста добија +1 акцију за сваку смену у којој је у тиму.',
       finished: 'Акција је завршена',
       /** The formatted date already ends with a full stop. */
       finishedBanner: (date: string) => `Акција је завршена ${date}`,
@@ -211,6 +217,31 @@ export const strings = {
       removeSignup: (name: string) => `Уклони ${name}`,
       addFromList: 'Додај из листе',
       deletedSuffix: ' (обрисан)',
+    },
+    board: {
+      title: 'Тимови',
+      generate: 'Направи тимове',
+      regenerate: 'Поново направи тимове',
+      confirmRegenerateTitle: 'Поново направити тимове?',
+      confirmRegenerateText: 'Постојећи тимови и ознаке материјала/привеска биће обрисани.',
+      addTeam: '+ Нови тим',
+      unassigned: 'Нераспоређени',
+      noUnassigned: 'Нема нераспоређених.',
+      emptyTeam: 'Празан тим',
+      deleteTeam: 'Обриши тим',
+      materialGiven: 'Материјал дат',
+      buildingTagGiven: 'Привезак дат',
+      moveDescription: 'Изаберите тим у који желите да преместите активисту.',
+      memberType: { STUDENT: 'С', CITIZEN: 'Г' },
+      memberGender: { MALE: 'М', FEMALE: 'Ж' },
+      dnd: {
+        instructions:
+          'Притисните размак да подигнете активисту, стрелицама изаберите тим, размак да спустите, Esc да откажете. Enter отвара избор тима.',
+        start: (name: string) => `Подигнут: ${name}.`,
+        over: (name: string, target: string) => `${name} је изнад: ${target}.`,
+        drop: (name: string, target: string) => `${name} је премештен у: ${target}.`,
+        cancel: (name: string) => `Премештање отказано: ${name}.`,
+      },
     },
     picker: {
       title: 'Додај из листе',

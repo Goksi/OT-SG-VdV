@@ -1,0 +1,43 @@
+import { Button } from '@/components/ui/button'
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
+import { strings } from '@/i18n/strings'
+
+export type MoveTarget = { teamId: number | null; label: string }
+
+/** Bottom sheet for tap-to-move: one button per possible destination. */
+export function MoveSheet({
+  open,
+  onOpenChange,
+  title,
+  targets,
+  onChoose,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  targets: MoveTarget[]
+  onChoose: (teamId: number | null) => void
+}) {
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader>
+          <DrawerTitle>{title}</DrawerTitle>
+          <DrawerDescription>{strings.actions.board.moveDescription}</DrawerDescription>
+        </DrawerHeader>
+        <div className="flex flex-col gap-2 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          {targets.map((t) => (
+            <Button
+              key={t.teamId ?? 'unassigned'}
+              variant="outline"
+              className="min-h-11"
+              onClick={() => onChoose(t.teamId)}
+            >
+              {t.label}
+            </Button>
+          ))}
+        </div>
+      </DrawerContent>
+    </Drawer>
+  )
+}

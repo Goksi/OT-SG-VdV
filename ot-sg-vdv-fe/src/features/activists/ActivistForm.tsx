@@ -2,22 +2,28 @@ import { useId, useState, type FormEvent } from 'react'
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 import { toggleChip } from '@/components/patterns/chips'
 import { FormFooter } from '@/components/patterns/form-sheet'
+import { LabelledSelect } from '@/components/patterns/labelled-select'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { strings } from '@/i18n/strings'
+import { ACCREDITATIONS } from './accreditation'
 import { ApiError, errorMessage, fieldErrorMessage } from '@/lib/api'
 import { formatPhone } from '@/lib/format'
-import type { ActivistDetail, ActivistRequest, ActivistType, Gender } from '@/types/api'
+import type { Accreditation, ActivistDetail, ActivistRequest, ActivistType, Gender } from '@/types/api'
 
 type TextField = 'firstName' | 'lastName' | 'phone' | 'email' | 'facultyOrProfession'
-type FlagField = 'trainingCompleted' | 'accreditationMade' | 'accreditationGiven' | 'whatsappJoined'
+type FlagField = 'trainingCompleted' | 'whatsappJoined'
 type FieldName = TextField | 'type' | 'gender'
 
 type Values = Record<TextField, string> &
-  Record<FlagField, boolean> & { type: ActivistType | null; gender: Gender | null }
+  Record<FlagField, boolean> & {
+    type: ActivistType | null
+    gender: Gender | null
+    accreditation: Accreditation
+  }
 
-const FLAGS: FlagField[] = ['trainingCompleted', 'accreditationMade', 'accreditationGiven', 'whatsappJoined']
+const FLAGS: FlagField[] = ['trainingCompleted', 'whatsappJoined']
 const TYPES: ActivistType[] = ['STUDENT', 'CITIZEN']
 const GENDERS: Gender[] = ['MALE', 'FEMALE']
 /** Visual asterisk on required labels; `aria-required` is what tells assistive tech the field is required. */
@@ -35,8 +41,7 @@ function initialValues(activist?: ActivistDetail, initial?: Partial<ActivistRequ
     email: source.email ?? '',
     facultyOrProfession: source.facultyOrProfession ?? '',
     trainingCompleted: source.trainingCompleted ?? false,
-    accreditationMade: source.accreditationMade ?? false,
-    accreditationGiven: source.accreditationGiven ?? false,
+    accreditation: source.accreditation ?? 'NOT_ORDERED',
     whatsappJoined: source.whatsappJoined ?? false,
     type: source.type ?? null,
     gender: source.gender ?? null,
@@ -51,8 +56,7 @@ function toRequest(v: Values): ActivistRequest {
     email: optional(v.email),
     phone: v.phone.trim(),
     trainingCompleted: v.trainingCompleted,
-    accreditationMade: v.accreditationMade,
-    accreditationGiven: v.accreditationGiven,
+    accreditation: v.accreditation,
     whatsappJoined: v.whatsappJoined,
     type: v.type as ActivistType,
     facultyOrProfession: optional(v.facultyOrProfession),
@@ -157,6 +161,13 @@ export function ActivistForm({
             required={false}
           />
         )}
+
+        <LabelledSelect
+          label={strings.activists.accreditation.label}
+          value={values.accreditation}
+          options={ACCREDITATIONS.map((s) => ({ value: s, label: strings.activists.accreditation.states[s] }))}
+          onChange={(s) => set('accreditation', s)}
+        />
 
         <div className="flex flex-col divide-y rounded-xl border bg-white">
           {FLAGS.map((flag) => (

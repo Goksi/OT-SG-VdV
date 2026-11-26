@@ -31,9 +31,10 @@ final class ActivistSpecs {
       if (f.gender() != null) {
         and.add(cb.equal(root.get("gender"), f.gender()));
       }
+      if (f.accreditation() != null) {
+        and.add(cb.equal(root.get("accreditation"), f.accreditation()));
+      }
       flag(and, cb, root.get("trainingCompleted"), f.trainingCompleted());
-      flag(and, cb, root.get("accreditationMade"), f.accreditationMade());
-      flag(and, cb, root.get("accreditationGiven"), f.accreditationGiven());
       flag(and, cb, root.get("whatsappJoined"), f.whatsappJoined());
 
       if (f.q() != null && !f.q().isBlank()) {

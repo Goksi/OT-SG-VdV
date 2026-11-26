@@ -1,5 +1,6 @@
 package tech.goksi.vdv.activist.dto;
 
+import tech.goksi.vdv.activist.Accreditation;
 import tech.goksi.vdv.activist.ActivistType;
 import tech.goksi.vdv.activist.Gender;
 
@@ -9,6 +10,5 @@ public record ActivistFilter(
     ActivistType type,
     Gender gender,
     Boolean trainingCompleted,
-    Boolean accreditationMade,
-    Boolean accreditationGiven,
+    Accreditation accreditation,
     Boolean whatsappJoined) {}

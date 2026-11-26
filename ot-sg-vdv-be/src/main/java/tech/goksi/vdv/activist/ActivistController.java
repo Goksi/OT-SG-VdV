@@ -35,14 +35,13 @@ public class ActivistController {
       @RequestParam(required = false) ActivistType type,
       @RequestParam(required = false) Gender gender,
       @RequestParam(required = false) Boolean trainingCompleted,
-      @RequestParam(required = false) Boolean accreditationMade,
-      @RequestParam(required = false) Boolean accreditationGiven,
+      @RequestParam(required = false) Accreditation accreditation,
       @RequestParam(required = false) Boolean whatsappJoined,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "50") int size) {
     ActivistFilter filter =
         new ActivistFilter(
-            q, type, gender, trainingCompleted, accreditationMade, accreditationGiven, whatsappJoined);
+            q, type, gender, trainingCompleted, accreditation, whatsappJoined);
     return service.search(filter, page, size);
   }
 

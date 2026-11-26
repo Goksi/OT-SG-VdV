@@ -66,7 +66,8 @@ function Detail({ activist }: { activist: ActivistDetail }) {
   const rows: [string, React.ReactNode][] = [
     [
       f.phone,
-      <a key="phone" href={`tel:${activist.phone}`} className={tapLink}>
+      // -my-3 cancels the 44px tap target's extra height (44 - 20px line) so the number lines up with its label.
+      <a key="phone" href={`tel:${activist.phone}`} className={`${tapLink} -my-3`}>
         {formatPhone(activist.phone)}
       </a>,
     ],
@@ -75,8 +76,7 @@ function Detail({ activist }: { activist: ActivistDetail }) {
     [f.gender, a.genders[activist.gender]],
     [activist.type === 'STUDENT' ? f.faculty : f.profession, activist.facultyOrProfession ?? a.detail.empty],
     [f.trainingCompleted, yesNo(activist.trainingCompleted)],
-    [f.accreditationMade, yesNo(activist.accreditationMade)],
-    [f.accreditationGiven, yesNo(activist.accreditationGiven)],
+    [a.accreditation.label, a.accreditation.states[activist.accreditation]],
     [f.whatsappJoined, yesNo(activist.whatsappJoined)],
     [a.detail.actionCount, String(activist.actionCount)],
   ]

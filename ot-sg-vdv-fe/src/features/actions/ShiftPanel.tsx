@@ -1,15 +1,18 @@
 import { useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/patterns/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/i18n/strings'
 import { errorMessage } from '@/lib/api'
 import type { ActivistRef, ShiftView } from '@/types/api'
-import { useRemoveSignup } from './api'
+import { useAssign, useCreateTeam, useDeleteTeam, useGenerateTeams, usePatchTeam, useRemoveSignup } from './api'
 import { PasteImportSheet } from './PasteImportSheet'
 import { SignupPickerSheet } from './SignupPickerSheet'
+import { TeamBoard } from './team-board/TeamBoard'
 
 const d = strings.actions.detail
+const b = strings.actions.board
 
 function personName(a: ActivistRef): string {
   return `${a.firstName} ${a.lastName}`
@@ -21,16 +24,35 @@ function personName(a: ActivistRef): string {
  */
 export function ShiftPanel({
   shift,
+  shiftCount,
   readOnly,
   actions,
 }: {
   shift: ShiftView
+  shiftCount: number
   readOnly: boolean
   actions?: ReactNode
 }) {
   const remove = useRemoveSignup(shift.id)
   const [picking, setPicking] = useState(false)
   const [pasting, setPasting] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
+  const generate = useGenerateTeams(shift.id)
+  const createTeam = useCreateTeam(shift.id)
+  const assign = useAssign(shift.id)
+  const patchTeam = usePatchTeam()
+  const deleteTeam = useDeleteTeam()
+  const hasTeams = shift.teams.length > 0
+  const fail = { onError: (e: unknown) => toast.error(errorMessage(e)) }
+
+  const runGenerate = () =>
+    generate.mutate(undefined, {
+      onSuccess: () => setRegenerating(false),
+      onError: (e) => {
+        setRegenerating(false)
+        toast.error(errorMessage(e))
+      },
+    })
 
   return (
     <section className="flex flex-col gap-3" aria-label={d.shiftLabel(shift.number)}>
@@ -73,6 +95,53 @@ export function ShiftPanel({
           </div>
           <SignupPickerSheet open={picking} onOpenChange={setPicking} shift={shift} />
           <PasteImportSheet open={pasting} onOpenChange={setPasting} shift={shift} />
+        </>
+      )}
+      {(hasTeams || !readOnly) && (
+        <>
+          <h3 className="text-base font-semibold">{b.title}</h3>
+          {!readOnly && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                className="min-h-11"
+                disabled={shift.signups.length === 0 || generate.isPending}
+                onClick={() => (hasTeams ? setRegenerating(true) : runGenerate())}
+              >
+                {hasTeams ? b.regenerate : b.generate}
+              </Button>
+              <Button
+                variant="ghost"
+                className="min-h-11"
+                disabled={createTeam.isPending}
+                onClick={() => createTeam.mutate(undefined, fail)}
+              >
+                {b.addTeam}
+              </Button>
+            </div>
+          )}
+          {hasTeams && (
+            <TeamBoard
+              shift={shift}
+              shiftCount={shiftCount}
+              readOnly={readOnly}
+              deleting={deleteTeam.isPending}
+              onMove={(activistId, teamId) => assign.mutate({ activistId, teamId }, fail)}
+              onDeleteTeam={(teamId) => deleteTeam.mutate(teamId, fail)}
+              onPatchTeam={(teamId, patch) => patchTeam.mutate({ teamId, patch }, fail)}
+            />
+          )}
+          {!readOnly && (
+            <ConfirmDialog
+              open={regenerating}
+              onOpenChange={setRegenerating}
+              title={b.confirmRegenerateTitle}
+              description={b.confirmRegenerateText}
+              confirmLabel={b.regenerate}
+              pending={generate.isPending}
+              onConfirm={runGenerate}
+            />
+          )}
         </>
       )}
     </section>

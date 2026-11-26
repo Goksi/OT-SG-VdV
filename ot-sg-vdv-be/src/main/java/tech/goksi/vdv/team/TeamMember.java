@@ -21,7 +21,7 @@ public class TeamMember {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "team_id", nullable = false, updatable = false)
+  @JoinColumn(name = "team_id", nullable = false)
   private Team team;
 
   @OneToOne(fetch = FetchType.LAZY, optional = false)
@@ -29,6 +29,15 @@ public class TeamMember {
   private ShiftSignup signup;
 
   protected TeamMember() {}
+
+  public TeamMember(Team team, ShiftSignup signup) {
+    this.team = team;
+    this.signup = signup;
+  }
+
+  public void moveTo(Team team) {
+    this.team = team;
+  }
 
   public Long getId() {
     return id;

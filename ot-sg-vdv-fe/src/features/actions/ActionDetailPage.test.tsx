@@ -36,8 +36,7 @@ function summary(ref: ActivistRef): ActivistSummary {
     gender: ref.gender,
     facultyOrProfession: null,
     trainingCompleted: false,
-    accreditationMade: false,
-    accreditationGiven: false,
+    accreditation: 'NOT_ORDERED',
     whatsappJoined: false,
     actionCount: 0,
   }
@@ -158,7 +157,7 @@ describe('ActionDetailPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(
       within(dialog).getByText(
-        'Након завршетка акција се више не може мењати. Сви активисти у тимовима добијају +1 акцију.',
+        'Након завршетка акција се више не може мењати. Сваки активиста добија +1 акцију за сваку смену у којој је у тиму.',
       ),
     ).toBeInTheDocument()
     expect(finish).not.toHaveBeenCalled()
@@ -246,5 +245,130 @@ describe('ActionDetailPage', () => {
     await vi.waitFor(() => expect(remove).toHaveBeenCalledWith(5))
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/akcije'))
     expect(toast.success).toHaveBeenCalledWith('Акција је обрисана')
+  })
+
+  describe('teams', () => {
+    const withTeams: ShiftView[] = [
+      {
+        id: 10,
+        number: 1,
+        signups: [marko, jelena],
+        teams: [
+          { id: 100, number: 1, materialGiven: true, buildingTagGiven: false, members: [marko] },
+          { id: 101, number: 2, materialGiven: false, buildingTagGiven: false, members: [] },
+        ],
+      },
+    ]
+
+    it('generateWithoutTeamsDoesNotAsk', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(
+        action({}, [{ id: 10, number: 1, signups: [marko, jelena], teams: [] }]),
+      )
+      const generate = vi.spyOn(actionsApi, 'generateTeams').mockResolvedValue(action({}, withTeams))
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Направи тимове' }))
+
+      await vi.waitFor(() => expect(generate).toHaveBeenCalledWith(10))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(await screen.findByRole('region', { name: 'Тим 1' })).toBeInTheDocument()
+    })
+
+    it('regenerateWarnsAboutLosingFlags', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, withTeams))
+      const generate = vi.spyOn(actionsApi, 'generateTeams').mockResolvedValue(action({}, withTeams))
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Поново направи тимове' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(
+        within(dialog).getByText('Постојећи тимови и ознаке материјала/привеска биће обрисани.'),
+      ).toBeInTheDocument()
+      expect(generate).not.toHaveBeenCalled()
+
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Поново направи тимове' }))
+      await vi.waitFor(() => expect(generate).toHaveBeenCalledWith(10))
+    })
+
+    it('generateIsDisabledWithoutSignups', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, [{ id: 10, number: 1, signups: [], teams: [] }]))
+      renderPage()
+
+      expect(await screen.findByRole('button', { name: 'Направи тимове' })).toBeDisabled()
+    })
+
+    it('newTeamCreatesEmptyTeam', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, withTeams))
+      const create = vi.spyOn(actionsApi, 'createTeam').mockResolvedValue(action({}, withTeams))
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: '+ Нови тим' }))
+      await vi.waitFor(() => expect(create).toHaveBeenCalledWith(10))
+    })
+
+    it('tapMoveCallsAssignAndShowsNewBoard', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, withTeams))
+      const moved: ShiftView[] = [
+        {
+          ...withTeams[0]!,
+          teams: [
+            { ...withTeams[0]!.teams[0]!, members: [] },
+            { ...withTeams[0]!.teams[1]!, members: [marko] },
+          ],
+        },
+      ]
+      const assign = vi.spyOn(actionsApi, 'assign').mockResolvedValue(action({}, moved))
+      renderPage()
+
+      const team1 = await screen.findByRole('region', { name: 'Тим 1' })
+      await userEvent.click(within(team1).getByRole('button', { name: /Марко Марковић/ }))
+      const sheet = await screen.findByRole('dialog')
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Тим 2' }))
+
+      await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(10, 1, 101))
+      const team2 = await screen.findByRole('region', { name: 'Тим 2', hidden: true })
+      expect(await within(team2).findByText('Марко Марковић')).toBeInTheDocument()
+    })
+
+    it('moveErrorShowsToast', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, withTeams))
+      vi.spyOn(actionsApi, 'assign').mockRejectedValue(new ApiError(400, 'TEAM_NOT_IN_SHIFT', []))
+      renderPage()
+
+      const team1 = await screen.findByRole('region', { name: 'Тим 1' })
+      await userEvent.click(within(team1).getByRole('button', { name: /Марко Марковић/ }))
+      const sheet = await screen.findByRole('dialog')
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Тим 2' }))
+
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+    })
+
+    it('checkboxAndDeleteCallBackend', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, withTeams))
+      const patch = vi.spyOn(actionsApi, 'patchTeam').mockResolvedValue(action({}, withTeams))
+      const del = vi.spyOn(actionsApi, 'deleteTeam').mockResolvedValue(action({}, withTeams))
+      renderPage()
+
+      const team1 = await screen.findByRole('region', { name: 'Тим 1' })
+      await userEvent.click(within(team1).getByRole('checkbox', { name: 'Привезак дат' }))
+      await vi.waitFor(() => expect(patch).toHaveBeenCalledWith(100, { buildingTagGiven: true }))
+
+      const team2 = screen.getByRole('region', { name: 'Тим 2' })
+      await userEvent.click(within(team2).getByRole('button', { name: 'Обриши тим' }))
+      await vi.waitFor(() => expect(del).toHaveBeenCalledWith(101))
+    })
+
+    it('finishedActionBoardIsReadOnly', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(
+        action({ status: 'FINISHED', finishedAt: '2026-12-05T18:30:00Z' }, withTeams),
+      )
+      renderPage()
+
+      const team1 = await screen.findByRole('region', { name: 'Тим 1' })
+      for (const cb of within(team1).getAllByRole('checkbox')) expect(cb).toBeDisabled()
+      expect(screen.queryByRole('button', { name: 'Поново направи тимове' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '+ Нови тим' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Обриши тим' })).not.toBeInTheDocument()
+    })
   })
 })

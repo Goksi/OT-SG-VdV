@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import tech.goksi.vdv.activist.Accreditation;
 import tech.goksi.vdv.activist.ActivistType;
 import tech.goksi.vdv.activist.Gender;
 
@@ -17,8 +18,7 @@ public record ActivistRequest(
     @Email @Size(max = 320) String email,
     @NotBlank String phone,
     boolean trainingCompleted,
-    boolean accreditationMade,
-    boolean accreditationGiven,
+    @NotNull Accreditation accreditation,
     boolean whatsappJoined,
     @NotNull ActivistType type,
     @Size(max = 200) String facultyOrProfession,

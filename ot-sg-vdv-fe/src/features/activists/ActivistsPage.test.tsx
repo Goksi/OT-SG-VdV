@@ -17,8 +17,7 @@ function activist(id: number, firstName: string, lastName: string): ActivistSumm
     gender: 'MALE',
     facultyOrProfession: null,
     trainingCompleted: false,
-    accreditationMade: false,
-    accreditationGiven: false,
+    accreditation: 'NOT_ORDERED',
     whatsappJoined: false,
     actionCount: 3,
   }
@@ -112,7 +111,7 @@ describe('ActivistsPage', () => {
     vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
     const { router } = renderWithProviders(<ActivistsPage />, {
       me,
-      route: '/aktivisti?q=мар&gender=MALE&accreditationMade=false',
+      route: '/aktivisti?q=мар&gender=MALE&accreditation=MADE',
     })
 
     const dialog = await openDrawer()
@@ -120,6 +119,15 @@ describe('ActivistsPage', () => {
 
     expect(router.state.location.search).toBe('?q=%D0%BC%D0%B0%D1%80')
     expect(screen.getByRole('searchbox', { name: 'Претрага активиста', hidden: true })).toHaveValue('мар')
+  })
+
+  it('accreditationFilterSentToApi', async () => {
+    const list = vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+    renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti?accreditation=ORDERED' })
+
+    await vi.waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ accreditation: 'ORDERED' }), 0))
+    expect(await screen.findByRole('button', { name: 'Уклони филтер: Акредитација: Наручена' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Филтери · 1' })).toBeInTheDocument()
   })
 
   it('resetDisabledWithoutFiltersAndRed', async () => {
