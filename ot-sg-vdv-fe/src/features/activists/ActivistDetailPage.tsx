@@ -66,7 +66,8 @@ function Detail({ activist }: { activist: ActivistDetail }) {
   const rows: [string, React.ReactNode][] = [
     [
       f.phone,
-      <a key="phone" href={`tel:${activist.phone}`} className={tapLink}>
+      // -my-3 cancels the 44px tap target's extra height (44 - 20px line) so the number lines up with its label.
+      <a key="phone" href={`tel:${activist.phone}`} className={`${tapLink} -my-3`}>
         {formatPhone(activist.phone)}
       </a>,
     ],
