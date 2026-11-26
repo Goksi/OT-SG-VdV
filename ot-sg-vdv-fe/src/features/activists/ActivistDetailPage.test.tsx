@@ -17,8 +17,7 @@ const jovana: ActivistDetail = {
   gender: 'FEMALE',
   facultyOrProfession: 'Програмер',
   trainingCompleted: true,
-  accreditationMade: false,
-  accreditationGiven: false,
+  accreditation: 'ORDERED',
   whatsappJoined: true,
   actionCount: 2,
   email: 'jovana@example.com',
@@ -63,7 +62,9 @@ describe('ActivistDetailPage', () => {
     expect(value('Телефон')).toBe('064 123 4567')
     expect(value('Имејл')).toBe('jovana@example.com')
     expect(value('Прошао обуку')).toBe('Да')
-    expect(value('Акредитација направљена')).toBe('Не')
+    expect(value('Акредитација')).toBe('Наручена')
+    expect(screen.queryByText('Акредитација направљена', { selector: 'dt' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Акредитација дата', { selector: 'dt' })).not.toBeInTheDocument()
     expect(value('Придружен WA заједници')).toBe('Да')
     expect(value('Број акција')).toBe('2')
   })

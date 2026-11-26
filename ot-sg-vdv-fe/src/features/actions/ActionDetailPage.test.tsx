@@ -36,8 +36,7 @@ function summary(ref: ActivistRef): ActivistSummary {
     gender: ref.gender,
     facultyOrProfession: null,
     trainingCompleted: false,
-    accreditationMade: false,
-    accreditationGiven: false,
+    accreditation: 'NOT_ORDERED',
     whatsappJoined: false,
     actionCount: 0,
   }

@@ -51,9 +51,10 @@ class SignupIT {
     body.put("firstName", first);
     body.put("lastName", last);
     body.put("phone", phone);
-    for (String flag : List.of("trainingCompleted", "accreditationMade", "accreditationGiven", "whatsappJoined")) {
+    for (String flag : List.of("trainingCompleted", "whatsappJoined")) {
       body.put(flag, false);
     }
+    body.put("accreditation", "NOT_ORDERED");
     body.put("type", "STUDENT");
     body.put("gender", "MALE");
     return idOf(

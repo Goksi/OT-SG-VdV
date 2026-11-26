@@ -1,4 +1,4 @@
-import type { ErrorCode, FieldErrorCode } from '@/types/api'
+import type { Accreditation, ErrorCode, FieldErrorCode } from '@/types/api'
 
 /**
  * Every user-facing string in the app (Serbian Cyrillic). Components import from here only;
@@ -111,14 +111,22 @@ export const strings = {
       gender: 'Пол',
       flags: {
         trainingCompleted: 'Прошао обуку',
-        accreditationMade: 'Акредитација направљена',
-        accreditationGiven: 'Акредитација дата',
         whatsappJoined: 'WA заједница',
       },
       flagValue: (label: string, on: boolean) => `${label}: ${on ? 'Да' : 'Не'}`,
       remove: (label: string) => `Уклони филтер: ${label}`,
       reset: 'Поништи',
       show: (n: number | undefined) => (n === undefined ? 'Прикажи резултате' : `Прикажи ${n}`),
+    },
+    accreditation: {
+      label: 'Акредитација',
+      states: {
+        NOT_ORDERED: 'Није наручена',
+        ORDERED: 'Наручена',
+        MADE: 'Направљена',
+        GIVEN: 'Код активисте',
+      } satisfies Record<Accreditation, string>,
+      chip: (state: Accreditation) => `Акредитација: ${strings.activists.accreditation.states[state]}`,
     },
     types: { STUDENT: 'Студент', CITIZEN: 'Грађанин' },
     genders: { MALE: 'Мушко', FEMALE: 'Женско' },
@@ -140,8 +148,6 @@ export const strings = {
       faculty: 'Факултет',
       profession: 'Занимање',
       trainingCompleted: 'Прошао обуку',
-      accreditationMade: 'Акредитација направљена',
-      accreditationGiven: 'Акредитација дата',
       whatsappJoined: 'Придружен WA заједници',
       actionCount: (n: number) => `Број акција: ${n}`,
       saved: 'Сачувано',

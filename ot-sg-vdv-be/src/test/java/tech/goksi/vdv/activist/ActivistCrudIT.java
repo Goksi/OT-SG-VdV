@@ -61,8 +61,7 @@ class ActivistCrudIT {
     body.put("email", null);
     body.put("phone", "064 123 4567");
     body.put("trainingCompleted", true);
-    body.put("accreditationMade", false);
-    body.put("accreditationGiven", false);
+    body.put("accreditation", "NOT_ORDERED");
     body.put("whatsappJoined", true);
     body.put("type", "STUDENT");
     body.put("facultyOrProfession", "ФОН");
@@ -121,6 +120,27 @@ class ActivistCrudIT {
   }
 
   @Test
+  void createAndUpdateAccreditation() throws Exception {
+    long id =
+        json.readTree(
+                create(with("accreditation", "ORDERED"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.accreditation").value("ORDERED"))
+                    .andExpect(jsonPath("$.accreditationMade").doesNotExist())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString())
+            .get("id")
+            .asLong();
+    update(id, with("accreditation", "GIVEN"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.accreditation").value("GIVEN"));
+    mvc.perform(get("/api/activists/" + id).cookie(coordinator))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.accreditation").value("GIVEN"));
+  }
+
+  @Test
   void createTrimsStrings() throws Exception {
     Map<String, Object> body = valid();
     body.put("firstName", "  Ана ");
@@ -148,11 +168,13 @@ class ActivistCrudIT {
     body.put("phone", "");
     body.put("type", null);
     body.put("gender", null);
+    body.remove("accreditation");
     create(body)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-        .andExpect(jsonPath("$.fieldErrors", hasSize(5)))
-        .andExpect(jsonPath("$.fieldErrors[*].field", hasItems("firstName", "lastName", "phone", "type", "gender")))
+        .andExpect(jsonPath("$.fieldErrors", hasSize(6)))
+        .andExpect(
+            jsonPath("$.fieldErrors[*].field", hasItems("firstName", "lastName", "phone", "type", "gender", "accreditation")))
         .andExpect(jsonPath("$.fieldErrors[*].code", hasItems("REQUIRED")));
   }
 

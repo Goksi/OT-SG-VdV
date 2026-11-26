@@ -2,6 +2,7 @@ package tech.goksi.vdv.activist.dto;
 
 import java.util.List;
 import tech.goksi.vdv.activist.Activist;
+import tech.goksi.vdv.activist.Accreditation;
 import tech.goksi.vdv.activist.ActivistType;
 import tech.goksi.vdv.activist.Gender;
 
@@ -15,8 +16,7 @@ public record ActivistDetail(
     Gender gender,
     String facultyOrProfession,
     boolean trainingCompleted,
-    boolean accreditationMade,
-    boolean accreditationGiven,
+    Accreditation accreditation,
     boolean whatsappJoined,
     int actionCount,
     String email,
@@ -32,8 +32,7 @@ public record ActivistDetail(
         a.getGender(),
         a.getFacultyOrProfession(),
         a.isTrainingCompleted(),
-        a.isAccreditationMade(),
-        a.isAccreditationGiven(),
+        a.getAccreditation(),
         a.isWhatsappJoined(),
         a.getActionCount(),
         a.getEmail(),

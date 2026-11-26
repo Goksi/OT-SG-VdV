@@ -47,12 +47,12 @@ Vitest + React Testing Library.
 
 ### Activist
 First name (req), last name (req), email (optional), phone (**required, unique**, normalized on save, invalid rejected,
-uniqueness on the normalized value), completed training ("Прошао обуку"), accreditation made, accreditation given,
-joined WhatsApp community (booleans), type STUDENT|CITIZEN, **one column** for faculty/profession (label "Факултет" for
+uniqueness on the normalized value), completed training ("Прошао обуку"), accreditation state (NOT_ORDERED|ORDERED|MADE|GIVEN, D37),
+joined WhatsApp community (training and WA are booleans), type STUDENT|CITIZEN, **one column** for faculty/profession (label "Факултет" for
 student, "Занимање" for citizen), gender MALE|FEMALE, number of actions (int, default 0).
 
 Create, edit, **soft delete** (disappear from lists and pickers, stay in historical action/team records). List with
-**search** (name, surname, phone) and **filters** (type, gender, training, accreditation made/given, WA community).
+**search** (name, surname, phone) and **filters** (type, gender, training, accreditation state, WA community).
 **Detail page:** all fields + participation history (every finished action, with name and date).
 
 ### Action

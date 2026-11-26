@@ -44,9 +44,26 @@ class ActivistSearchIT {
 
   private Activist save(
       String first, String last, String phone, ActivistType type, Gender gender, boolean training, boolean wa) {
+    return save(first, last, phone, type, gender, training, Accreditation.NOT_ORDERED, wa);
+  }
+
+  private Activist save(String first, Accreditation accreditation) {
+    String phone = String.format("+38165%07d", ++phoneSeq);
+    return save(first, "Last", phone, ActivistType.STUDENT, Gender.MALE, false, accreditation, false);
+  }
+
+  private Activist save(
+      String first,
+      String last,
+      String phone,
+      ActivistType type,
+      Gender gender,
+      boolean training,
+      Accreditation accreditation,
+      boolean wa) {
     return repository.saveAndFlush(
         new Activist(
-            new ActivistData(first, last, null, phone, training, false, false, wa, type, null, gender)));
+            new ActivistData(first, last, null, phone, training, accreditation, wa, type, null, gender)));
   }
 
   private Activist save(String first, String last) {
@@ -134,6 +151,27 @@ class ActivistSearchIT {
   }
 
   @Test
+  void filtersOnEachAccreditationState() throws Exception {
+    save("N", Accreditation.NOT_ORDERED);
+    save("O", Accreditation.ORDERED);
+    save("M", Accreditation.MADE);
+    save("G", Accreditation.GIVEN);
+    for (Accreditation state : Accreditation.values()) {
+      search(list().param("accreditation", state.name()))
+          .andExpect(jsonPath("$.items[*].firstName", contains(state.name().substring(0, 1))))
+          .andExpect(jsonPath("$.totalElements").value(1));
+    }
+    search(list())
+        .andExpect(jsonPath("$.items[*].firstName", containsInAnyOrder("N", "O", "M", "G")))
+        .andExpect(jsonPath("$.totalElements").value(4));
+  }
+
+  @Test
+  void unknownAccreditationIs400() throws Exception {
+    mvc.perform(list().param("accreditation", "FOO").cookie(coordinator)).andExpect(status().isBadRequest());
+  }
+
+  @Test
   void excludesDeleted() throws Exception {
     Activist gone = save("Gone", "Person");
     save("Kept", "Person");
@@ -163,7 +201,7 @@ class ActivistSearchIT {
       many.add(
           new Activist(
               new ActivistData(
-                  "P" + i, String.format("Last%03d", i), null, String.format("+38165%07d", i), false, false, false,
+                  "P" + i, String.format("Last%03d", i), null, String.format("+38165%07d", i), false, Accreditation.NOT_ORDERED,
                   false, ActivistType.CITIZEN, null, Gender.FEMALE)));
     }
     repository.saveAllAndFlush(many);
@@ -186,7 +224,7 @@ class ActivistSearchIT {
       many.add(
           new Activist(
               new ActivistData(
-                  "P" + i, "L" + i, null, String.format("+38165%07d", i), false, false, false, false,
+                  "P" + i, "L" + i, null, String.format("+38165%07d", i), false, Accreditation.NOT_ORDERED, false,
                   ActivistType.CITIZEN, null, Gender.FEMALE)));
     }
     repository.saveAllAndFlush(many);

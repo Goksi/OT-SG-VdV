@@ -39,11 +39,9 @@ public class Activist {
   @Column(name = "training_completed", nullable = false)
   private boolean trainingCompleted;
 
-  @Column(name = "accreditation_made", nullable = false)
-  private boolean accreditationMade;
-
-  @Column(name = "accreditation_given", nullable = false)
-  private boolean accreditationGiven;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private Accreditation accreditation = Accreditation.NOT_ORDERED;
 
   @Column(name = "whatsapp_joined", nullable = false)
   private boolean whatsappJoined;
@@ -90,8 +88,7 @@ public class Activist {
     this.email = data.email();
     this.phone = data.phone();
     this.trainingCompleted = data.trainingCompleted();
-    this.accreditationMade = data.accreditationMade();
-    this.accreditationGiven = data.accreditationGiven();
+    this.accreditation = data.accreditation();
     this.whatsappJoined = data.whatsappJoined();
     this.type = data.type();
     this.facultyOrProfession = data.facultyOrProfession();
@@ -140,12 +137,8 @@ public class Activist {
     return trainingCompleted;
   }
 
-  public boolean isAccreditationMade() {
-    return accreditationMade;
-  }
-
-  public boolean isAccreditationGiven() {
-    return accreditationGiven;
+  public Accreditation getAccreditation() {
+    return accreditation;
   }
 
   public boolean isWhatsappJoined() {

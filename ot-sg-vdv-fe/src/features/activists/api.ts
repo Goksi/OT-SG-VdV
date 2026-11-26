@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
 import type {
+  Accreditation,
   ActivistDetail,
   ActivistRequest,
   ActivistSummary,
@@ -18,8 +19,7 @@ export type ActivistFilter = {
   type?: ActivistType
   gender?: Gender
   trainingCompleted?: boolean
-  accreditationMade?: boolean
-  accreditationGiven?: boolean
+  accreditation?: Accreditation
   whatsappJoined?: boolean
 }
 
