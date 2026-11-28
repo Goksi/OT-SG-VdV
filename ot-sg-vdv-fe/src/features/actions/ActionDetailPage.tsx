@@ -15,6 +15,7 @@ import { ApiError, errorMessage } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import type { ActionDetail } from '@/types/api'
 import { ActionFormSheet } from './ActionFormSheet'
+import { formatTeamsForCopy } from './copy-teams'
 import { useAction, useDeleteAction, useFinishAction } from './api'
 import { ShiftPanel } from './ShiftPanel'
 
@@ -66,6 +67,17 @@ function Detail({ action }: { action: ActionDetail }) {
   const [deleting, setDeleting] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const active = action.status === 'ACTIVE'
+  const teamsText = formatTeamsForCopy(action)
+
+  const copyTeams = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+      await navigator.clipboard.writeText(teamsText)
+      toast.success(d.copyTeamsDone)
+    } catch {
+      toast.error(d.copyTeamsFailed)
+    }
+  }
 
   const confirmFinish = () =>
     finish.mutate(action.id, {
@@ -93,26 +105,35 @@ function Detail({ action }: { action: ActionDetail }) {
   return (
     <>
       <Card className="py-4">
-        <CardContent className="flex flex-col gap-3 px-4">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge variant={active ? 'default' : 'outline'}>{d.statusBadge[action.status]}</Badge>
-            <span>{formatDate(action.date)}</span>
-            <span className="break-words text-muted-foreground">{action.location}</span>
+        <CardContent className="flex flex-col gap-3 px-4 sm:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col gap-3 sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Badge variant={active ? 'default' : 'outline'}>{d.statusBadge[action.status]}</Badge>
+              <span>{formatDate(action.date)}</span>
+              <span className="break-words text-muted-foreground">{action.location}</span>
+            </div>
+            {active ? (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button variant="ghost" className="min-h-11" onClick={() => setEditing(true)}>
+                  {d.edit}
+                </Button>
+                <Button variant="ghost" className={`min-h-11 ${DESTRUCTIVE_GHOST}`} onClick={() => setDeleting(true)}>
+                  {d.delete}
+                </Button>
+              </div>
+            ) : (
+              <p className="text-sm font-medium">{d.finishedBanner(formatDate(action.finishedAt ?? action.date))}</p>
+            )}
           </div>
-          {active ? (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Button variant="ghost" className="min-h-11" onClick={() => setEditing(true)}>
-                {d.edit}
+          {active && (
+            <div className="flex flex-col gap-2">
+              <Button variant="outline" className="min-h-11" disabled={teamsText === ''} onClick={() => void copyTeams()}>
+                {d.copyTeams}
               </Button>
-              <Button variant="ghost" className={`min-h-11 ${DESTRUCTIVE_GHOST}`} onClick={() => setDeleting(true)}>
-                {d.delete}
-              </Button>
-              <Button className="min-h-11 sm:ml-auto" onClick={() => setFinishing(true)}>
+              <Button className="min-h-11" onClick={() => setFinishing(true)}>
                 {d.finish}
               </Button>
             </div>
-          ) : (
-            <p className="text-sm font-medium">{d.finishedBanner(formatDate(action.finishedAt ?? action.date))}</p>
           )}
         </CardContent>
       </Card>

@@ -203,6 +203,9 @@ export const strings = {
       confirmDeleteText: (name: string) => `Акција „${name}“ биће обрисана заједно са пријавама и тимовима.`,
       deleted: 'Акција је обрисана',
       finish: 'Заврши акцију',
+      copyTeams: 'Копирај тимове',
+      copyTeamsDone: 'Тимови су копирани',
+      copyTeamsFailed: 'Копирање није успело.',
       confirmFinishTitle: 'Завршити акцију?',
       confirmFinishText:
         'Након завршетка акција се више не може мењати. Сваки активиста добија +1 акцију за сваку смену у којој је у тиму.',

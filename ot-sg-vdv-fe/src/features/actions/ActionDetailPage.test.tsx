@@ -219,7 +219,7 @@ describe('ActionDetailPage', () => {
     expect(await screen.findByText('Акција је завршена 5. децембар 2026.')).toBeInTheDocument()
     expect(screen.getByText('Завршена')).toBeInTheDocument()
     expect(screen.getByText('Јелена Јовић (обрисан)')).toBeInTheDocument()
-    for (const name of ['Заврши акцију', 'Измени', 'Обриши', 'Додај из листе', 'Налепи листу']) {
+    for (const name of ['Заврши акцију', 'Измени', 'Обриши', 'Додај из листе', 'Налепи листу', 'Копирај тимове']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
     expect(screen.queryByRole('button', { name: /^Уклони/ })).not.toBeInTheDocument()
@@ -437,6 +437,85 @@ describe('ActionDetailPage', () => {
 
       await screen.findByText('Марко Марковић')
       expect(screen.queryByRole('list', { name: legendName })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('copyTeams', () => {
+    const COPY = 'Копирај тимове'
+    const S = '-'.repeat(25)
+    const oneTeam = (members: ActivistRef[]): ShiftView[] => [
+      {
+        id: 10,
+        number: 1,
+        signups: [marko, jelena],
+        teams: [{ id: 1, number: 1, materialGiven: false, buildingTagGiven: false, members }],
+      },
+    ]
+
+    it('copyTeams_writesFormattedTextAndToasts', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, oneTeam([marko, jelena])))
+      const user = userEvent.setup()
+      const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      renderPage()
+
+      await user.click(await screen.findByRole('button', { name: COPY }))
+
+      expect(write).toHaveBeenCalledWith([S, 'Тим 1:', 'Марко Марковић', 'Јелена Јовић', S].join('\n'))
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Тимови су копирани'))
+    })
+
+    it('copyTeams_showsErrorWhenWriteRejects', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, oneTeam([marko])))
+      const user = userEvent.setup()
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+      renderPage()
+
+      await user.click(await screen.findByRole('button', { name: COPY }))
+
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Копирање није успело.'))
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it('copyTeams_showsErrorWhenClipboardMissing', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, oneTeam([marko])))
+      const user = userEvent.setup()
+      const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+      try {
+        Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+        renderPage()
+
+        await user.click(await screen.findByRole('button', { name: COPY }))
+
+        await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Копирање није успело.'))
+        expect(toast.success).not.toHaveBeenCalled()
+      } finally {
+        if (original) Object.defineProperty(navigator, 'clipboard', original)
+        else delete (navigator as { clipboard?: unknown }).clipboard
+      }
+    })
+
+    it('copyTeams_disabledWhenNoTeams', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action())
+      renderPage()
+
+      expect(await screen.findByRole('button', { name: COPY })).toBeDisabled()
+    })
+
+    it('copyTeams_disabledWhenOnlyEmptyTeams', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(action({}, oneTeam([])))
+      renderPage()
+
+      expect(await screen.findByRole('button', { name: COPY })).toBeDisabled()
+    })
+
+    it('copyTeams_hiddenOnFinishedAction', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(
+        action({ status: 'FINISHED', finishedAt: '2026-12-05' }, oneTeam([marko])),
+      )
+      renderPage()
+
+      await screen.findByRole('heading', { name: 'Акција Дорћол' })
+      expect(screen.queryByRole('button', { name: COPY })).not.toBeInTheDocument()
     })
   })
 })
