@@ -105,31 +105,35 @@ function Detail({ action }: { action: ActionDetail }) {
   return (
     <>
       <Card className="py-4">
-        <CardContent className="flex flex-col gap-3 px-4">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge variant={active ? 'default' : 'outline'}>{d.statusBadge[action.status]}</Badge>
-            <span>{formatDate(action.date)}</span>
-            <span className="break-words text-muted-foreground">{action.location}</span>
-          </div>
-          {active ? (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Button variant="ghost" className="min-h-11" onClick={() => setEditing(true)}>
-                {d.edit}
-              </Button>
-              <Button variant="ghost" className={`min-h-11 ${DESTRUCTIVE_GHOST}`} onClick={() => setDeleting(true)}>
-                {d.delete}
-              </Button>
-              <div className="flex flex-col gap-2 sm:ml-auto">
-                <Button variant="outline" className="min-h-11" disabled={teamsText === ''} onClick={() => void copyTeams()}>
-                  {d.copyTeams}
+        <CardContent className="flex flex-col gap-3 px-4 sm:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col gap-3 sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Badge variant={active ? 'default' : 'outline'}>{d.statusBadge[action.status]}</Badge>
+              <span>{formatDate(action.date)}</span>
+              <span className="break-words text-muted-foreground">{action.location}</span>
+            </div>
+            {active ? (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button variant="ghost" className="min-h-11" onClick={() => setEditing(true)}>
+                  {d.edit}
                 </Button>
-                <Button className="min-h-11" onClick={() => setFinishing(true)}>
-                  {d.finish}
+                <Button variant="ghost" className={`min-h-11 ${DESTRUCTIVE_GHOST}`} onClick={() => setDeleting(true)}>
+                  {d.delete}
                 </Button>
               </div>
+            ) : (
+              <p className="text-sm font-medium">{d.finishedBanner(formatDate(action.finishedAt ?? action.date))}</p>
+            )}
+          </div>
+          {active && (
+            <div className="flex flex-col gap-2">
+              <Button variant="outline" className="min-h-11" disabled={teamsText === ''} onClick={() => void copyTeams()}>
+                {d.copyTeams}
+              </Button>
+              <Button className="min-h-11" onClick={() => setFinishing(true)}>
+                {d.finish}
+              </Button>
             </div>
-          ) : (
-            <p className="text-sm font-medium">{d.finishedBanner(formatDate(action.finishedAt ?? action.date))}</p>
           )}
         </CardContent>
       </Card>
