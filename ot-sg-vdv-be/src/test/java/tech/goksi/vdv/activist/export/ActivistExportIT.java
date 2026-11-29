@@ -55,7 +55,10 @@ class ActivistExportIT {
                 .string(
                     "Content-Disposition",
                     org.hamcrest.Matchers.matchesPattern(
-                        "^attachment; filename=\"stari-grad-aktivisti-eksport-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.xlsx\"$")));
+                        "^attachment; filename=\"stari-grad-aktivisti-eksport-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.xlsx\"$")))
+        .andExpect(
+            header()
+                .string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
   }
 
   @Test
