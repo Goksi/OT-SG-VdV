@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, saveBlob } from '@/lib/api'
 import { queryKeys } from '@/lib/query-keys'
 import type {
   Accreditation,
@@ -30,6 +30,11 @@ export const activistsApi = {
   create: (body: ActivistRequest) => api.post<ActivistDetail>('/api/activists', body),
   update: (id: number, body: ActivistRequest) => api.put<ActivistDetail>(`/api/activists/${id}`, body),
   remove: (id: number) => api.del(`/api/activists/${id}`),
+  /** Downloads the activists xlsx; rejects with `ApiError` on failure. */
+  export: async (onlyWithActions: boolean) => {
+    const { blob, fileName } = await api.download('/api/activists/export', { onlyWithActions })
+    saveBlob(blob, fileName ?? 'stari-grad-aktivisti-eksport.xlsx')
+  },
 }
 
 /** Server-paged activist list (D24): 50 per page, the next page while `hasNext`. */

@@ -105,6 +105,63 @@ describe('api client', () => {
   })
 })
 
+describe('api.download', () => {
+  it('download_returnsBlobAndFileName', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('xlsx', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="stari-grad-aktivisti-eksport-2026-11-29-1435.xlsx"',
+        },
+      }),
+    )
+
+    const r = await api.download('/api/activists/export', { onlyWithActions: true })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/activists/export?onlyWithActions=true',
+      expect.objectContaining({ method: 'GET', credentials: 'same-origin' }),
+    )
+    expect(lastHeaders().get('Accept')).toContain('spreadsheetml.sheet')
+    expect(r.fileName).toBe('stari-grad-aktivisti-eksport-2026-11-29-1435.xlsx')
+    expect(await r.blob.text()).toBe('xlsx')
+  })
+
+  it('download_prefersUtf8FileNameStar', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('x', {
+        headers: {
+          'Content-Disposition': `attachment; filename="aktivisti.xlsx"; filename*=UTF-8''%D0%B0%D0%BA%D1%82%D0%B8%D0%B2%D0%B8%D1%81%D1%82%D0%B8.xlsx`,
+        },
+      }),
+    )
+
+    const r = await api.download('/api/activists/export')
+
+    expect(r.fileName).toBe('активисти.xlsx')
+  })
+
+  it('download_throwsApiErrorOnFailure', async () => {
+    const handler = vi.fn()
+    onUnauthorized(handler)
+    fetchMock.mockResolvedValue(problem(401, { status: 401, code: 'UNAUTHENTICATED' }))
+
+    const error = await api.download('/api/activists/export').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 401, code: 'UNAUTHENTICATED' })
+    expect(handler).toHaveBeenCalledWith('UNAUTHENTICATED')
+  })
+
+  it('download_fileNameNullWithoutHeader', async () => {
+    fetchMock.mockResolvedValue(new Response('xlsx'))
+
+    const r = await api.download('/api/activists/export')
+
+    expect(r.fileName).toBeNull()
+  })
+})
+
 describe('error messages', () => {
   it('errorMessageMapsCode', () => {
     expect(errorMessage(new ApiError(409, 'PHONE_TAKEN', []))).toBe(
