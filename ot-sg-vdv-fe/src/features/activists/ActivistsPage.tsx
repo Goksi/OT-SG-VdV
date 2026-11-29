@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { Download, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { Page } from '@/app/AppShell'
 import { tapLink } from '@/components/patterns/links'
 import { ListState } from '@/components/patterns/list-state'
@@ -10,11 +10,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { strings } from '@/i18n/strings'
 import { formatPhone } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import type { ActivistSummary } from '@/types/api'
 import { ActiveFilterChips } from './ActiveFilterChips'
 import { ActivistFilterSheet } from './ActivistFilterSheet'
 import { ActivistFilterControls } from './ActivistFilterControls'
 import { ActivistFormSheet } from './ActivistFormSheet'
+import { ExportActivistsDialog } from './ExportActivistsDialog'
 import { ResetFiltersButton } from './ResetFiltersButton'
 import { countActiveFilters, FILTER_KEYS, filterFromParams, type FilterKey } from './filter'
 import { useActivists } from './api'
@@ -27,6 +29,7 @@ export function ActivistsPage() {
   const [search, setSearch] = useState(filter.q ?? '')
   const [creating, setCreating] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -78,6 +81,7 @@ export function ActivistsPage() {
             <CardContent className="flex flex-col gap-4">
               <ActivistFilterControls filter={filter} onChange={setFilter} />
               <ResetFiltersButton filter={filter} onReset={resetFilters} className="self-start" />
+              <ExportButton className="w-full" onClick={() => setExportOpen(true)} />
             </CardContent>
           </Card>
         </aside>
@@ -94,10 +98,13 @@ export function ActivistsPage() {
             />
           </div>
 
-          <Button variant="outline" className="min-h-11 self-start lg:hidden" onClick={() => setFiltersOpen(true)}>
-            <SlidersHorizontal className="size-4" aria-hidden />
-            {strings.activists.filterPanel.button(countActiveFilters(filter))}
-          </Button>
+          <div className="flex flex-wrap gap-2 lg:hidden">
+            <Button variant="outline" className="min-h-11" onClick={() => setFiltersOpen(true)}>
+              <SlidersHorizontal className="size-4" aria-hidden />
+              {strings.activists.filterPanel.button(countActiveFilters(filter))}
+            </Button>
+            <ExportButton onClick={() => setExportOpen(true)} />
+          </div>
           <ActiveFilterChips filter={filter} onRemove={(key) => setFilter(key, null)} />
           <ActivistFilterSheet
             open={filtersOpen}
@@ -146,7 +153,17 @@ export function ActivistsPage() {
         <Plus className="size-6" />
       </button>
       <ActivistFormSheet open={creating} onOpenChange={setCreating} />
+      <ExportActivistsDialog open={exportOpen} onOpenChange={setExportOpen} />
     </Page>
+  )
+}
+
+function ExportButton({ className, onClick }: { className?: string; onClick: () => void }) {
+  return (
+    <Button variant="outline" className={cn('min-h-11', className)} onClick={onClick}>
+      <Download className="size-4" aria-hidden />
+      {strings.activists.export.button}
+    </Button>
   )
 }
 
