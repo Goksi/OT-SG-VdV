@@ -1,15 +1,30 @@
 package tech.goksi.vdv.activist.export;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
+import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.openxml4j.opc.PackagePart;
+import org.apache.poi.openxml4j.opc.PackagePartName;
 import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -20,7 +35,12 @@ import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFTable;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTTableColumn;
 import org.springframework.core.io.ClassPathResource;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+import org.xml.sax.SAXException;
 
 /** Fills the activists export template (header, one row per activist, shifts per date). */
 public final class ActivistExportWorkbook {
@@ -92,11 +112,57 @@ public final class ActivistExportWorkbook {
                       SpreadsheetVersion.EXCEL2007)
                   .formatAsString());
 
+      List<String> columnNames =
+          Arrays.stream(table.getCTTable().getTableColumns().getTableColumnArray())
+              .map(CTTableColumn::getName)
+              .toList();
+      PackagePartName tablePart = table.getPackagePart().getPartName();
+      String tableContentType = table.getPackagePart().getContentType();
+
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       workbook.write(out);
-      return out.toByteArray();
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
+      return restoreColumnNames(out.toByteArray(), tablePart, tableContentType, columnNames);
+    } catch (IOException | InvalidFormatException e) {
+      throw new UncheckedIOException(new IOException(e));
+    }
+  }
+
+  /**
+   * XSSFTable.writeTo() renames the table columns after the cells of the table's first row, even
+   * when the table has no header row (headerRowCount=0). That would put activist data into the
+   * table definition, with empty and duplicate names. So the written table part is rewritten with
+   * the template's original column names.
+   */
+  private static byte[] restoreColumnNames(
+      byte[] written, PackagePartName tablePart, String contentType, List<String> names)
+      throws IOException, InvalidFormatException {
+    try (OPCPackage pkg = OPCPackage.open(new ByteArrayInputStream(written))) {
+      Document xml;
+      try (InputStream in = pkg.getPart(tablePart).getInputStream()) {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        xml = factory.newDocumentBuilder().parse(in);
+      } catch (ParserConfigurationException | SAXException e) {
+        throw new IllegalStateException("Cannot parse the written table part", e);
+      }
+      NodeList columns = xml.getElementsByTagNameNS("*", "tableColumn");
+      for (int i = 0; i < columns.getLength() && i < names.size(); i++) {
+        ((Element) columns.item(i)).setAttribute("name", names.get(i));
+      }
+      pkg.removePart(tablePart);
+      PackagePart replacement = pkg.createPart(tablePart, contentType);
+      try (OutputStream partOut = replacement.getOutputStream()) {
+        TransformerFactory tf = TransformerFactory.newInstance();
+        tf.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        Transformer t = tf.newTransformer();
+        t.transform(new DOMSource(xml), new StreamResult(partOut));
+      } catch (TransformerException e) {
+        throw new IllegalStateException("Cannot write the table part", e);
+      }
+      ByteArrayOutputStream result = new ByteArrayOutputStream();
+      pkg.save(result);
+      return result.toByteArray();
     }
   }
 

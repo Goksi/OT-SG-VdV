@@ -191,4 +191,22 @@ class ActivistExportWorkbookTest {
     assertThat(merges).contains("A1:A4", "B1:C2", "E4:AD4");
     assertThat(cell(s, "E5").getStringCellValue()).isEqualTo("30.11.2026");
   }
+
+  private static List<String> columnNames(XSSFSheet sheet) {
+    return java.util.Arrays.stream(
+            sheet.getTables().get(0).getCTTable().getTableColumns().getTableColumnArray())
+        .map(c -> c.getName())
+        .toList();
+  }
+
+  @Test
+  void keepsTemplateTableColumnNames() {
+    List<String> expected = columnNames(template());
+    assertThat(expected).hasSize(30).doesNotHaveDuplicates().doesNotContain("");
+    assertThat(columnNames(render(List.of()))).isEqualTo(expected);
+    assertThat(
+            columnNames(
+                render(IntStream.range(0, 3).mapToObj(ActivistExportWorkbookTest::plain).toList())))
+        .isEqualTo(expected);
+  }
 }
