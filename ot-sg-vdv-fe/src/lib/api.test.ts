@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, errorMessage, fieldErrorMessage, onUnauthorized } from './api'
+import { api, ApiError, errorMessage, fieldErrorMessage, onUnauthorized, saveBlob } from './api'
 
 function problem(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -159,6 +159,44 @@ describe('api.download', () => {
     const r = await api.download('/api/activists/export')
 
     expect(r.fileName).toBeNull()
+  })
+})
+
+describe('saveBlob', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    Reflect.deleteProperty(URL, 'createObjectURL')
+    Reflect.deleteProperty(URL, 'revokeObjectURL')
+  })
+
+  it('clicksTemporaryAnchorAndRevokesLater', () => {
+    vi.useFakeTimers()
+    const createObjectURL = vi.fn(() => 'blob:test')
+    const revokeObjectURL = vi.fn()
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+    const clicked: HTMLAnchorElement[] = []
+    let attachedOnClick = false
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this)
+      attachedOnClick = this.isConnected
+    })
+    const blob = new Blob(['x'])
+
+    saveBlob(blob, 'a.xlsx')
+
+    expect(createObjectURL).toHaveBeenCalledWith(blob)
+    const anchor = clicked[0]
+    expect(anchor?.download).toBe('a.xlsx')
+    expect(anchor?.getAttribute('href')).toBe('blob:test')
+    expect(attachedOnClick).toBe(true)
+    expect(anchor?.isConnected).toBe(false)
+    expect(revokeObjectURL).not.toHaveBeenCalled()
+
+    vi.runAllTimers()
+
+    expect(revokeObjectURL).toHaveBeenCalledTimes(1)
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test')
+    vi.restoreAllMocks()
   })
 })
 

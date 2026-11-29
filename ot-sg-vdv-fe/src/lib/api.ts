@@ -121,6 +121,8 @@ async function download(path: string, params?: QueryParams): Promise<{ blob: Blo
   }
 }
 
+const REVOKE_DELAY_MS = 30_000
+
 /** Hands a downloaded blob to the browser as a file save. */
 export function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob)
@@ -130,7 +132,8 @@ export function saveBlob(blob: Blob, fileName: string): void {
   document.body.appendChild(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  // Revoking right after click() makes Safari/iOS abort the save; give slow saves time to start.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
 }
 
 export const api = {
