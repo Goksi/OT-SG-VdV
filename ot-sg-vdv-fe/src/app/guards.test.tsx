@@ -81,6 +81,12 @@ describe('route guards', () => {
     expect(router.state.location.pathname).toBe('/aktivisti')
   })
 
+  it('coordinatorBlockedFromExports', async () => {
+    const { router } = renderApp('/eksporti', coordinator)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Активисти' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/aktivisti')
+  })
+
   it('activeUserOnLoginGoesToApp', async () => {
     const { router } = renderApp('/login', coordinator)
     expect(await screen.findByRole('heading', { level: 2, name: 'Активисти' })).toBeInTheDocument()
