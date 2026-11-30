@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, errorMessage, fieldErrorMessage, onUnauthorized } from './api'
+import { api, ApiError, errorMessage, fieldErrorMessage, onUnauthorized, saveBlob } from './api'
 
 function problem(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -102,6 +102,101 @@ describe('api client', () => {
     await expect(api.get('/api/auth/me')).rejects.toBeInstanceOf(ApiError)
 
     expect(handler).toHaveBeenCalledWith('ACCOUNT_SUSPENDED')
+  })
+})
+
+describe('api.download', () => {
+  it('download_returnsBlobAndFileName', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('xlsx', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="stari-grad-aktivisti-eksport-2026-11-29-1435.xlsx"',
+        },
+      }),
+    )
+
+    const r = await api.download('/api/activists/export', { onlyWithActions: true })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/activists/export?onlyWithActions=true',
+      expect.objectContaining({ method: 'GET', credentials: 'same-origin' }),
+    )
+    expect(lastHeaders().get('Accept')).toContain('spreadsheetml.sheet')
+    expect(r.fileName).toBe('stari-grad-aktivisti-eksport-2026-11-29-1435.xlsx')
+    expect(await r.blob.text()).toBe('xlsx')
+  })
+
+  it('download_prefersUtf8FileNameStar', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('x', {
+        headers: {
+          'Content-Disposition': `attachment; filename="aktivisti.xlsx"; filename*=UTF-8''%D0%B0%D0%BA%D1%82%D0%B8%D0%B2%D0%B8%D1%81%D1%82%D0%B8.xlsx`,
+        },
+      }),
+    )
+
+    const r = await api.download('/api/activists/export')
+
+    expect(r.fileName).toBe('активисти.xlsx')
+  })
+
+  it('download_throwsApiErrorOnFailure', async () => {
+    const handler = vi.fn()
+    onUnauthorized(handler)
+    fetchMock.mockResolvedValue(problem(401, { status: 401, code: 'UNAUTHENTICATED' }))
+
+    const error = await api.download('/api/activists/export').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 401, code: 'UNAUTHENTICATED' })
+    expect(handler).toHaveBeenCalledWith('UNAUTHENTICATED')
+  })
+
+  it('download_fileNameNullWithoutHeader', async () => {
+    fetchMock.mockResolvedValue(new Response('xlsx'))
+
+    const r = await api.download('/api/activists/export')
+
+    expect(r.fileName).toBeNull()
+  })
+})
+
+describe('saveBlob', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    Reflect.deleteProperty(URL, 'createObjectURL')
+    Reflect.deleteProperty(URL, 'revokeObjectURL')
+  })
+
+  it('clicksTemporaryAnchorAndRevokesLater', () => {
+    vi.useFakeTimers()
+    const createObjectURL = vi.fn(() => 'blob:test')
+    const revokeObjectURL = vi.fn()
+    Object.assign(URL, { createObjectURL, revokeObjectURL })
+    const clicked: HTMLAnchorElement[] = []
+    let attachedOnClick = false
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this)
+      attachedOnClick = this.isConnected
+    })
+    const blob = new Blob(['x'])
+
+    saveBlob(blob, 'a.xlsx')
+
+    expect(createObjectURL).toHaveBeenCalledWith(blob)
+    const anchor = clicked[0]
+    expect(anchor?.download).toBe('a.xlsx')
+    expect(anchor?.getAttribute('href')).toBe('blob:test')
+    expect(attachedOnClick).toBe(true)
+    expect(anchor?.isConnected).toBe(false)
+    expect(revokeObjectURL).not.toHaveBeenCalled()
+
+    vi.runAllTimers()
+
+    expect(revokeObjectURL).toHaveBeenCalledTimes(1)
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test')
+    vi.restoreAllMocks()
   })
 })
 

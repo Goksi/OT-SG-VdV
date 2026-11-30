@@ -247,4 +247,34 @@ describe('ActivistsPage', () => {
     expect(screen.getAllByRole('link', { name: 'Ана Илић' }).length).toBeGreaterThan(0)
     expect(document.querySelector('[aria-busy="true"]')).toBeNull()
   })
+
+  describe('export button', () => {
+    const exportName = 'Експортуј активисте'
+
+    function renderPage() {
+      vi.spyOn(activistsApi, 'list').mockResolvedValue(page([]))
+      renderWithProviders(<ActivistsPage />, { me, route: '/aktivisti' })
+    }
+
+    it('exportButton_sitsInFilterRowOnMobile', async () => {
+      renderPage()
+      const filter = screen.getByRole('button', { name: 'Филтери' })
+      const row = filter.parentElement!
+      expect(row).toHaveClass('lg:hidden')
+      expect(within(row).getByRole('button', { name: exportName })).toBeInTheDocument()
+    })
+
+    it('exportButton_inDesktopFilterCard', async () => {
+      renderPage()
+      const panel = screen.getByRole('complementary', { name: 'Филтери' })
+      expect(within(panel).getByRole('button', { name: exportName })).toBeInTheDocument()
+    })
+
+    it('exportButton_opensDialog', async () => {
+      renderPage()
+      const row = screen.getByRole('button', { name: 'Филтери' }).parentElement!
+      await userEvent.click(within(row).getByRole('button', { name: exportName }))
+      expect(await screen.findByRole('dialog', { name: 'Експорт активиста' })).toBeInTheDocument()
+    })
+  })
 })
