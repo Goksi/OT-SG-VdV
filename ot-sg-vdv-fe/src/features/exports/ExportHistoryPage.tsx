@@ -11,10 +11,12 @@ import { formatDateTime } from '@/lib/format'
 import type { ExportHistoryEntry } from '@/types/api'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, useExportHistory } from './api'
 
-/** 1-based page from the URL; anything that is not an integer >= 1 means the first page. */
+const MAX_PAGE = 1_000_000
+
+/** 1-based page from the URL; anything that is not an integer in 1..MAX_PAGE means the first page. */
 function parsePage(value: string | null): number {
   const n = Number(value)
-  return value !== null && Number.isInteger(n) && n >= 1 ? n : 1
+  return value !== null && Number.isInteger(n) && n >= 1 && n <= MAX_PAGE ? n : 1
 }
 
 function parseSize(value: string | null): number {
@@ -30,6 +32,11 @@ export function ExportHistoryPage() {
 
   const totalElements = query.data?.totalElements ?? 0
   const totalPages = Math.max(1, Math.ceil(totalElements / size))
+
+  // Past the end, the effect below is about to replace the URL: show the skeleton, not an empty list.
+  // After the redirect, the kept previous (past-the-end, empty) data is still shown until the real page arrives.
+  const pastTheEnd =
+    totalElements > 0 && (page > totalPages || (query.isPlaceholderData && query.data?.items.length === 0))
 
   const update = (nextPage: number, nextSize: number) =>
     setParams(
@@ -66,7 +73,9 @@ export function ExportHistoryPage() {
         onChange={(v) => update(1, Number(v))}
       />
 
-      <ListState query={{ ...query, data: query.data?.items }} empty={strings.exports.empty}>
+      <ListState
+        query={pastTheEnd ? { ...query, data: undefined, isPending: true } : { ...query, data: query.data?.items }} empty={strings.exports.empty}
+      >
         {(entries) => (
           <ul className="flex flex-col gap-3">
             {entries.map((entry) => (
@@ -76,7 +85,7 @@ export function ExportHistoryPage() {
         )}
       </ListState>
 
-      {totalElements > 0 && (
+      {totalElements > 0 && !pastTheEnd && (
         <nav aria-label={strings.exports.pager} className="flex items-center justify-between gap-2">
           <Button variant="outline" className="min-h-11" disabled={page <= 1} onClick={() => update(page - 1, size)}>
             {strings.exports.previous}

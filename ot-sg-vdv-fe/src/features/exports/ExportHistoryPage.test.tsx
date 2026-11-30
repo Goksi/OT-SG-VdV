@@ -82,6 +82,18 @@ describe('ExportHistoryPage', () => {
     expect(list).toHaveBeenCalledTimes(1)
   })
 
+  it('fallsBackOnHugePage', async () => {
+    renderPage('/eksporti?page=1000001')
+    await screen.findByRole('listitem')
+    expect(list).toHaveBeenCalledWith(0, 20)
+    expect(list).toHaveBeenCalledTimes(1)
+  })
+
+  it('acceptsPageAtTheUpperBound', async () => {
+    renderPage('/eksporti?page=1000000')
+    await vi.waitFor(() => expect(list).toHaveBeenCalledWith(999999, 20))
+  })
+
   it('nextAndPreviousMovePages', async () => {
     renderPage()
     expect(await screen.findByText('Страна 1 од 3')).toBeInTheDocument()
@@ -118,6 +130,22 @@ describe('ExportHistoryPage', () => {
     await vi.waitFor(() => expect(list).toHaveBeenCalledWith(2, 20))
     expect(await screen.findByText('Страна 3 од 3')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?page=3')
+  })
+
+  it('pagePastTheEndNeverShowsEmptyText', async () => {
+    list.mockImplementation(async (page) => (page === 8 ? pageOf([], 45) : pageOf([entry(1)], 45)))
+    const seen: string[] = []
+    const observer = new MutationObserver(() => {
+      if (screen.queryByText('Још нема експорта.')) seen.push('empty')
+      if (screen.queryByText('Страна 9 од 3')) seen.push('pager')
+    })
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    renderPage('/eksporti?page=9')
+
+    expect(await screen.findByText('Страна 3 од 3')).toBeInTheDocument()
+    observer.disconnect()
+    expect(seen).toEqual([])
+    expect(screen.queryByText('Још нема експорта.')).not.toBeInTheDocument()
   })
 
   it('showsEmptyStateWithoutPager', async () => {
