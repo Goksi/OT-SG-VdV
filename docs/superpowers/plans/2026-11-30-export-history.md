@@ -42,7 +42,7 @@ Implementation constraints:
 
 ## Review Focus
 
-1. **The export download must never break because of the log.** If writing the log row fails after a successful export, that error propagates (500). But a failure *inside* the export must still rethrow the original exception, not a logging error. Task 1 tests that the failure path returns 500 and logs `succeeded=false`.
+1. **A logging failure must never hide the real export error.** If writing the log row fails after a successful export, that error propagates (500). But a failure *inside* the export must still rethrow the original exception, not a logging error. Task 1 tests that the failure path returns 500 and logs `succeeded=false`.
 2. **Belgrade time around midnight and DST.** `2026-11-30T23:30:00Z` must show as `1. децембар 2026. 00:30`, and a summer timestamp must use +02:00. The tests run in whatever TZ the CI machine has (Task 3).
 3. **Hand-edited or stale URL** (`?page=0`, `?page=abc`, `?size=7`, `?page=99` past the end). The page must not crash or show a blank list with no way back. A page past the end is replaced with the last page; invalid values fall back to the defaults (Task 4).
 4. **The history refreshes after an export from the same browser.** After `ExportActivistsDialog` finishes, successful or not, the cached history must be refetched. Otherwise an admin who exports and then opens Експорти sees stale data (Task 3).
