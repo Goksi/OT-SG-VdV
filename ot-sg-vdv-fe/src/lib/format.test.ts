@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatPhone } from './format'
+import { formatDate, formatDateTime, formatPhone } from './format'
 
 describe('formatDate', () => {
   it('formatsIsoDateInSerbianCyrillic', () => {
@@ -38,5 +38,19 @@ describe('formatPhone', () => {
 
   it('leavesUnparsableValueAlone', () => {
     expect(formatPhone('abc')).toBe('abc')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('showsBelgradeWinterTime', () => {
+    expect(formatDateTime('2026-11-30T13:35:00Z')).toBe('30. новембар 2026. 14:35')
+  })
+
+  it('showsBelgradeSummerTime', () => {
+    expect(formatDateTime('2026-07-01T12:05:00Z')).toBe('1. јул 2026. 14:05')
+  })
+
+  it('rollsOverMidnightInBelgrade', () => {
+    expect(formatDateTime('2026-11-30T23:30:00Z')).toBe('1. децембар 2026. 00:30')
   })
 })

@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { ApiError, errorMessage } from '@/lib/api'
+import { queryKeys } from '@/lib/query-keys'
 import { renderWithProviders } from '@/test/render'
 import { activistsApi } from './api'
 import { ExportActivistsDialog } from './ExportActivistsDialog'
@@ -66,6 +67,27 @@ describe('ExportActivistsDialog', () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(errorMessage(err)))
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
     expect(await screen.findByRole('button', { name: 'Експортуј' })).toBeEnabled()
+  })
+
+  it('invalidatesExportHistoryAfterSuccess', async () => {
+    vi.spyOn(activistsApi, 'export').mockResolvedValue()
+    const onOpenChange = vi.fn()
+    const { queryClient } = renderWithProviders(<ExportActivistsDialog open onOpenChange={onOpenChange} />)
+    queryClient.setQueryData(queryKeys.exports(0, 20), { items: [] })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Експортуј' }))
+
+    await vi.waitFor(() => expect(queryClient.getQueryState(queryKeys.exports(0, 20))?.isInvalidated).toBe(true))
+  })
+
+  it('invalidatesExportHistoryAfterFailure', async () => {
+    vi.spyOn(activistsApi, 'export').mockRejectedValue(new ApiError(500, 'INTERNAL', []))
+    const { queryClient } = renderWithProviders(<ExportActivistsDialog open onOpenChange={vi.fn()} />)
+    queryClient.setQueryData(queryKeys.exports(0, 20), { items: [] })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Експортуј' }))
+
+    await vi.waitFor(() => expect(queryClient.getQueryState(queryKeys.exports(0, 20))?.isInvalidated).toBe(true))
   })
 
   it('cancel_closesWithoutExport', async () => {

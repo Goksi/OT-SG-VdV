@@ -180,3 +180,13 @@ export interface ProblemFieldError {
 export interface VersionResponse {
   version: string
 }
+
+export interface ExportHistoryEntry {
+  id: number
+  /** Null when the user who exported has since been deleted. */
+  userDisplayName: string | null
+  /** ISO-8601 UTC instant. */
+  exportedAt: string
+  onlyWithActions: boolean
+  succeeded: boolean
+}

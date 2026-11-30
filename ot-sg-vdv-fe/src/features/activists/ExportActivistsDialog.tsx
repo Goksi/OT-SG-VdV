@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { strings } from '@/i18n/strings'
 import { errorMessage } from '@/lib/api'
+import { queryKeys } from '@/lib/query-keys'
 import { activistsApi } from './api'
 
 /** Asks whether to export everyone or only activists with an action, then downloads the xlsx. */
@@ -25,7 +26,12 @@ export function ExportActivistsDialog({
 }) {
   const t = strings.activists.export
   const [onlyWithActions, setOnlyWithActions] = useState(false)
-  const download = useMutation({ mutationFn: (only: boolean) => activistsApi.export(only) })
+  const queryClient = useQueryClient()
+  const download = useMutation({
+    mutationFn: (only: boolean) => activistsApi.export(only),
+    // The server logs every attempt, failed ones too, so the history is stale either way.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.exportsAll }),
+  })
 
   // Every way of closing goes through here, so the checkbox is unchecked again the next time the dialog opens.
   const close = (next: boolean) => {

@@ -14,6 +14,8 @@ export const queryKeys = {
   activistsAll: ['activists'] as const,
   activists: (filter: Record<string, unknown>) => ['activists', filter] as const,
   activist: (id: number) => ['activist', id] as const,
+  exportsAll: ['exports'] as const,
+  exports: (page: number, size: number) => ['exports', page, size] as const,
   actionsAll: ['actions'] as const,
   actions: (status: ActionStatus) => ['actions', status] as const,
   actionAll: ['action'] as const,
