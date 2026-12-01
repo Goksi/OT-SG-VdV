@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Page } from '@/app/AppShell'
@@ -26,10 +26,29 @@ export function AccreditationOrdersPage() {
   const [copiedIds, setCopiedIds] = useState<number[] | null>(null)
   const drafted = useMemo(() => new Set((query.data ?? []).map((e) => e.activistId)), [query.data])
 
+  const [starting, setStarting] = useState(false)
+  const startingRef = useRef(false)
+
   const startOrder = async () => {
+    if (startingRef.current) return
+    startingRef.current = true
+    setStarting(true)
+    try {
+      await runOrderFlow()
+    } finally {
+      startingRef.current = false
+      setStarting(false)
+    }
+  }
+
+  const runOrderFlow = async () => {
     const { data, error } = await query.refetch()
     if (error || !data) {
       toast.error(strings.common.loadError)
+      return
+    }
+    if (data.length === 0) {
+      toast.error(s.empty)
       return
     }
     const noFaculty = missingFaculty(data)
@@ -64,7 +83,7 @@ export function AccreditationOrdersPage() {
         <Button variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>
           {s.add}
         </Button>
-        <Button className="min-h-11" disabled={drafted.size === 0} onClick={() => void startOrder()}>
+        <Button className="min-h-11" disabled={drafted.size === 0 || starting} onClick={() => void startOrder()}>
           {s.order}
         </Button>
       </div>

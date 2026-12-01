@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
+import { queryKeys } from '@/lib/query-keys'
 import { renderWithProviders } from '@/test/render'
 import type { DraftEntry, MeResponse } from '@/types/api'
 import { accreditationOrdersApi } from './api'
@@ -73,9 +74,9 @@ describe('AccreditationOrdersPage', () => {
       const draft = vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValueOnce(initial).mockResolvedValue(fresh)
       const user = userEvent.setup()
       const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
-      renderWithProviders(<AccreditationOrdersPage />, { me: coordinator })
+      const { queryClient } = renderWithProviders(<AccreditationOrdersPage />, { me: coordinator })
       await screen.findAllByRole('listitem')
-      return { user, write, draft }
+      return { user, write, draft, queryClient }
     }
 
     it('orderCopiesFreshDraft', async () => {
@@ -109,10 +110,11 @@ describe('AccreditationOrdersPage', () => {
     })
 
     it('poslatoOrdersExactlyCopiedIds', async () => {
-      const { user, draft } = await setup([ana], [ana, zarko])
+      const { user, queryClient } = await setup([ana], [ana, zarko])
       const order = vi.spyOn(accreditationOrdersApi, 'order').mockResolvedValue([])
       await user.click(screen.getByRole('button', { name: 'Наручи' }))
-      draft.mockResolvedValue([zarko])
+      await screen.findByRole('button', { name: 'Послато' })
+      act(() => queryClient.setQueryData(queryKeys.accreditationDraft, [zarko]))
       await user.click(await screen.findByRole('button', { name: 'Послато' }))
       await vi.waitFor(() => expect(order).toHaveBeenCalledWith([1, 2]))
       await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Акредитације су означене као наручене.'))
@@ -152,6 +154,30 @@ describe('AccreditationOrdersPage', () => {
       await user.click(screen.getByRole('button', { name: 'Наручи' }))
       await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Подаци се не могу учитати. Покушајте поново.'))
       expect(write).not.toHaveBeenCalled()
+    })
+
+    it('emptyFreshDraftShowsToastAndCopiesNothing', async () => {
+      const { user, write } = await setup([ana], [])
+      const order = vi.spyOn(accreditationOrdersApi, 'order').mockResolvedValue([])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Нема активиста за наручивање.'))
+      expect(write).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(order).not.toHaveBeenCalled()
+    })
+
+    it('orderButtonDisabledWhileInFlight', async () => {
+      const { user, write, draft } = await setup([ana])
+      let release!: () => void
+      draft.mockReturnValue(new Promise((resolve) => (release = () => resolve([ana]))))
+      const button = screen.getByRole('button', { name: 'Наручи' })
+      await user.click(button)
+      await vi.waitFor(() => expect(button).toBeDisabled())
+      await user.click(button)
+      release()
+      await screen.findByRole('button', { name: 'Послато' })
+      expect(write).toHaveBeenCalledTimes(1)
+      expect(draft).toHaveBeenCalledTimes(2)
     })
   })
 })
