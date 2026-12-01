@@ -47,4 +47,14 @@ public interface ParticipationRepository extends JpaRepository<Participation, Lo
           """,
       nativeQuery = true)
   int incrementActionCounts(long actionId);
+
+  /** Shifts worked per activist and action date, finished actions only. */
+  @Query(
+      """
+      select new tech.goksi.vdv.action.ShiftCountByDate(p.activistId, a.date, count(p))
+      from Participation p join p.action a
+      where a.status = tech.goksi.vdv.action.ActionStatus.FINISHED
+      group by p.activistId, a.date
+      """)
+  List<ShiftCountByDate> countShiftsByActivistAndDate();
 }

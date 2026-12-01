@@ -20,6 +20,7 @@ const marko: ActivistRef = {
   type: 'STUDENT',
   gender: 'MALE',
   deleted: false,
+  accreditation: 'GIVEN',
 }
 const shift: ShiftView = { id: 10, number: 1, signups: [], teams: [] }
 const preview: ImportPreview = {

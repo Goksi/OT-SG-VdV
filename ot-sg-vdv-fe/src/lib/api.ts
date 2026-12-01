@@ -86,7 +86,58 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+/** File name from a Content-Disposition header: `filename*=UTF-8''…` wins over `filename="…"`. */
+function parseFileName(header: string | null): string | null {
+  if (!header) return null
+  const extended = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header)
+  if (extended) {
+    try {
+      return decodeURIComponent(extended[1].trim())
+    } catch {
+      // Malformed escape: fall through to the plain filename.
+    }
+  }
+  const plain = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(header)
+  return plain ? (plain[1] ?? plain[2].trim()) : null
+}
+
+async function download(path: string, params?: QueryParams): Promise<{ blob: Blob; fileName: string | null }> {
+  const response = await fetch(withParams(path, params), {
+    method: 'GET',
+    headers: new Headers({
+      Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json',
+    }),
+    credentials: 'same-origin',
+  })
+
+  if (!response.ok) {
+    const error = await toApiError(response)
+    if (response.status === 401) unauthorizedHandler?.(error.code)
+    throw error
+  }
+  return {
+    blob: await response.blob(),
+    fileName: parseFileName(response.headers.get('Content-Disposition')),
+  }
+}
+
+const REVOKE_DELAY_MS = 30_000
+
+/** Hands a downloaded blob to the browser as a file save. */
+export function saveBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  // Revoking right after click() makes Safari/iOS abort the save; give slow saves time to start.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
+}
+
 export const api = {
+  download,
   get: <T>(path: string, params?: QueryParams) => request<T>('GET', withParams(path, params)),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),

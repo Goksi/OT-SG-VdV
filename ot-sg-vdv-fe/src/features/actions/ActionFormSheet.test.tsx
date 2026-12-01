@@ -13,6 +13,7 @@ const ref: ActivistRef = {
   type: 'STUDENT',
   gender: 'MALE',
   deleted: false,
+  accreditation: 'GIVEN',
 }
 
 function action(shift2: Partial<ShiftView> = {}, shiftCount = 2): ActionDetail {

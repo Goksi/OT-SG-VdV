@@ -34,4 +34,13 @@ public interface ActivistRepository extends JpaRepository<Activist, Long>, JpaSp
 
   @Query("select a from Activist a where lower(a.email) = lower(:email) and a.deletedAt is null")
   Optional<Activist> findLiveByEmail(String email);
+
+  /** Live activists for the xlsx export, ordered by normalized last then first name. */
+  @Query(
+      """
+      select a from Activist a
+      where a.deletedAt is null and (:onlyWithActions = false or a.actionCount > 0)
+      order by a.searchLastName, a.searchFirstName, a.id
+      """)
+  List<Activist> findLiveForExport(boolean onlyWithActions);
 }

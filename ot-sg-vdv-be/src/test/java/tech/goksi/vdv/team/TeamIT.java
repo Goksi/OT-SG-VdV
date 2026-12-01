@@ -144,6 +144,20 @@ class TeamIT {
   }
 
   @Test
+  void membersAndSignupsCarryAccreditation() throws Exception {
+    long shift = shifts(1).get(0);
+    long a = person("Аћимовић");
+    long b = person("Бабић");
+    jdbc.update("UPDATE activist SET accreditation = 'MADE' WHERE id = ?", b);
+    signUp(shift, a, b);
+    generate(shift)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.shifts[0].signups[0].accreditation").value("NOT_ORDERED"))
+        .andExpect(jsonPath("$.shifts[0].signups[1].accreditation").value("MADE"))
+        .andExpect(jsonPath("$.shifts[0].teams[0].members[0].accreditation").exists());
+  }
+
+  @Test
   void regenerateReplacesTeamsAndFlags() throws Exception {
     long shift = shifts(1).get(0);
     signUp(shift, person("А"), person("Б"), person("В"), person("Г"));

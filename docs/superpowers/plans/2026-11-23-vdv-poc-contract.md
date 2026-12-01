@@ -117,7 +117,7 @@ ActivistSummary   { id, firstName, lastName, phone, type, gender, facultyOrProfe
 ActivistDetail    ActivistSummary + { email, participations: ParticipationView[] }
 ParticipationView { actionId, actionName, actionDate, shiftCount, shifts: [{ shiftNumber, teamNumber }] }  (newest action first)
 PageResponse<T>   { items: T[], page, size, totalElements, hasNext }
-ActivistRef       { id, firstName, lastName, phone, type, gender, deleted: boolean }
+ActivistRef       { id, firstName, lastName, phone, type, gender, accreditation, deleted: boolean }
 ActionRequest     { name* (≤200), date* (yyyy-MM-dd), location* (≤300), shiftCount* (1|2) }
 ActionSummary     { id, name, date, location, status: "ACTIVE"|"FINISHED", shiftCount, signupCount }
 ActionDetail      { id, name, date, location, status, finishedAt, shifts: ShiftView[] }
