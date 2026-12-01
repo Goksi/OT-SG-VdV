@@ -311,6 +311,15 @@ export const strings = {
     noFaculty: 'Без факултета/професије',
     remove: (name: string) => `Уклони ${name}`,
     alreadyOnList: 'Већ на списку',
+    missingFacultyTitle: 'Наручивање није могуће',
+    missingFacultyBody: 'Ови активисти немају унет факултет/професију:',
+    acknowledge: 'У реду',
+    copyFailed: 'Копирање није успело.',
+    copiedTitle: 'Списак је копиран',
+    copiedBody:
+      'Акредитације за наручивање су копиране. Пошаљи овај списак Ћесли (tg: @onajcupavi) пре него што наставиш.',
+    sent: 'Послато',
+    ordered: 'Акредитације су означене као наручене.',
     picker: {
       title: 'Додај активисте',
       description: 'Изаберите активисте чије акредитације треба наручити.',

@@ -2,23 +2,61 @@ import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Page } from '@/app/AppShell'
+import { ConfirmDialog } from '@/components/patterns/confirm-dialog'
 import { ListState } from '@/components/patterns/list-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { strings } from '@/i18n/strings'
 import { errorMessage } from '@/lib/api'
 import type { DraftEntry } from '@/types/api'
-import { useAccreditationDraft, useRemoveFromDraft } from './api'
+import { useAccreditationDraft, useOrderAccreditations, useRemoveFromDraft } from './api'
 import { AddToOrderSheet } from './AddToOrderSheet'
-import { missingFaculty } from './order-text'
+import { formatOrderText, missingFaculty } from './order-text'
 
 const s = strings.accreditationOrders
 
 export function AccreditationOrdersPage() {
   const query = useAccreditationDraft()
   const remove = useRemoveFromDraft()
+  const order = useOrderAccreditations()
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [missing, setMissing] = useState<string[] | null>(null)
+  // Ids from the exact snapshot that was copied; `Послато` orders these, not whatever the cache holds later.
+  const [copiedIds, setCopiedIds] = useState<number[] | null>(null)
   const drafted = useMemo(() => new Set((query.data ?? []).map((e) => e.activistId)), [query.data])
+
+  const startOrder = async () => {
+    const { data, error } = await query.refetch()
+    if (error || !data) {
+      toast.error(strings.common.loadError)
+      return
+    }
+    const noFaculty = missingFaculty(data)
+    if (noFaculty.length > 0) {
+      setMissing(noFaculty.map((e) => `${e.firstName} ${e.lastName}`))
+      return
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+      await navigator.clipboard.writeText(formatOrderText(data))
+    } catch {
+      toast.error(s.copyFailed)
+      return
+    }
+    setCopiedIds(data.map((e) => e.activistId))
+  }
+
+  const confirmSent = () => {
+    if (!copiedIds) return
+    order.mutate(copiedIds, {
+      onSuccess: () => {
+        setCopiedIds(null)
+        toast.success(s.ordered)
+      },
+      onError: (e) => toast.error(errorMessage(e)),
+    })
+  }
 
   return (
     <Page title={s.title}>
@@ -26,8 +64,7 @@ export function AccreditationOrdersPage() {
         <Button variant="outline" className="min-h-11" onClick={() => setPickerOpen(true)}>
           {s.add}
         </Button>
-        {/* The order flow (warning, clipboard, confirmation) comes in a later task. */}
-        <Button className="min-h-11" disabled={drafted.size === 0}>
+        <Button className="min-h-11" disabled={drafted.size === 0} onClick={() => void startOrder()}>
           {s.order}
         </Button>
       </div>
@@ -47,6 +84,35 @@ export function AccreditationOrdersPage() {
       </ListState>
 
       <AddToOrderSheet open={pickerOpen} onOpenChange={setPickerOpen} drafted={drafted} />
+
+      <Dialog open={missing !== null} onOpenChange={(open) => !open && setMissing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{s.missingFacultyTitle}</DialogTitle>
+            <DialogDescription>{s.missingFacultyBody}</DialogDescription>
+          </DialogHeader>
+          <ul className="list-disc pl-5 text-sm">
+            {(missing ?? []).map((name, i) => (
+              <li key={i}>{name}</li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button className="min-h-11" onClick={() => setMissing(null)}>
+              {s.acknowledge}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={copiedIds !== null}
+        onOpenChange={(open) => !open && setCopiedIds(null)}
+        title={s.copiedTitle}
+        description={s.copiedBody}
+        confirmLabel={s.sent}
+        pending={order.isPending}
+        onConfirm={confirmSent}
+      />
     </Page>
   )
 }

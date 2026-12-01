@@ -1,9 +1,15 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { renderWithProviders } from '@/test/render'
 import type { DraftEntry, MeResponse } from '@/types/api'
 import { accreditationOrdersApi } from './api'
 import { AccreditationOrdersPage } from './AccreditationOrdersPage'
+import { formatOrderText } from './order-text'
+
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
 
 const coordinator: MeResponse = { id: 1, email: 'k@example.com', displayName: 'К', role: 'COORDINATOR', status: 'ACTIVE' }
 
@@ -13,6 +19,7 @@ const zarko: DraftEntry = { activistId: 2, firstName: 'Жарко', lastName: '�
 describe('AccreditationOrdersPage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
   it('listsDraftRowsInServerOrder', async () => {
@@ -56,5 +63,95 @@ describe('AccreditationOrdersPage', () => {
     expect(await screen.findByRole('heading', { name: 'Наручивање акредитација' })).toBeInTheDocument()
     await screen.findByRole('listitem')
     expect(screen.getByRole('button', { name: 'Наручи' })).toBeEnabled()
+  })
+
+  describe('order flow', () => {
+    const POPUP =
+      'Акредитације за наручивање су копиране. Пошаљи овај списак Ћесли (tg: @onajcupavi) пре него што наставиш.'
+
+    const setup = async (initial: DraftEntry[], fresh: DraftEntry[] = initial) => {
+      const draft = vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValueOnce(initial).mockResolvedValue(fresh)
+      const user = userEvent.setup()
+      const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      renderWithProviders(<AccreditationOrdersPage />, { me: coordinator })
+      await screen.findAllByRole('listitem')
+      return { user, write, draft }
+    }
+
+    it('orderCopiesFreshDraft', async () => {
+      const { user, write } = await setup([ana], [ana, zarko])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await vi.waitFor(() => expect(write).toHaveBeenCalledWith(formatOrderText([ana, zarko])))
+    })
+
+    it('missingFacultyBlocksAndListsAll', async () => {
+      const a = { ...ana, facultyOrProfession: null }
+      const b = { ...zarko, facultyOrProfession: '  ' }
+      const c = { ...ana, activistId: 3, firstName: 'Пера', lastName: 'Перић' }
+      const { user, write } = await setup([a, b, c])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText('Наручивање није могуће')).toBeInTheDocument()
+      expect(within(dialog).getByText('Ови активисти немају унет факултет/професију:')).toBeInTheDocument()
+      expect(within(dialog).getByText('Ана Бабић')).toBeInTheDocument()
+      expect(within(dialog).getByText('Жарко Ћирић')).toBeInTheDocument()
+      expect(within(dialog).queryByText('Пера Перић')).not.toBeInTheDocument()
+      expect(within(dialog).getAllByRole('button', { name: 'У реду' }).length).toBeGreaterThan(0)
+      expect(write).not.toHaveBeenCalled()
+    })
+
+    it('afterCopyShowsPopupWithExactText', async () => {
+      const { user } = await setup([ana])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText('Списак је копиран')).toBeInTheDocument()
+      expect(within(dialog).getByText(POPUP)).toBeInTheDocument()
+    })
+
+    it('poslatoOrdersExactlyCopiedIds', async () => {
+      const { user, draft } = await setup([ana], [ana, zarko])
+      const order = vi.spyOn(accreditationOrdersApi, 'order').mockResolvedValue([])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      draft.mockResolvedValue([zarko])
+      await user.click(await screen.findByRole('button', { name: 'Послато' }))
+      await vi.waitFor(() => expect(order).toHaveBeenCalledWith([1, 2]))
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Акредитације су означене као наручене.'))
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('otkaziChangesNothing', async () => {
+      const { user } = await setup([ana])
+      const order = vi.spyOn(accreditationOrdersApi, 'order').mockResolvedValue([])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await user.click(await screen.findByRole('button', { name: 'Откажи' }))
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(order).not.toHaveBeenCalled()
+    })
+
+    it('clipboardFailureShowsToastNoPopup', async () => {
+      const { user, write } = await setup([ana])
+      write.mockRejectedValue(new Error('denied'))
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Копирање није успело.'))
+      expect(screen.queryByRole('button', { name: 'Послато' })).not.toBeInTheDocument()
+    })
+
+    it('orderFailureKeepsDialogOpen', async () => {
+      const { user } = await setup([ana])
+      const order = vi.spyOn(accreditationOrdersApi, 'order').mockRejectedValue(new Error('boom'))
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await user.click(await screen.findByRole('button', { name: 'Послато' }))
+      await vi.waitFor(() => expect(order).toHaveBeenCalled())
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalled())
+      expect(screen.getByRole('button', { name: 'Послато' })).toBeInTheDocument()
+    })
+
+    it('refetchErrorShowsLoadErrorToast', async () => {
+      const { user, draft, write } = await setup([ana])
+      draft.mockRejectedValue(new Error('net'))
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Подаци се не могу учитати. Покушајте поново.'))
+      expect(write).not.toHaveBeenCalled()
+    })
   })
 })
