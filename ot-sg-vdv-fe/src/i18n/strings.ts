@@ -26,6 +26,7 @@ export const strings = {
     menu: 'Мени',
     activists: 'Активисти',
     actions: 'Акције',
+    accreditations: 'Акредитације',
     exports: 'Експорти',
     users: 'Корисници',
     pendingCount: (n: number) => `На чекању: ${n}`,
@@ -303,6 +304,22 @@ export const strings = {
   },
   accreditationOrders: {
     typeInText: { STUDENT: 'студент', CITIZEN: 'грађанин' },
+    title: 'Наручивање акредитација',
+    add: 'Додај активисте',
+    order: 'Наручи',
+    empty: 'Нема активиста за наручивање.',
+    noFaculty: 'Без факултета/професије',
+    remove: (name: string) => `Уклони ${name}`,
+    alreadyOnList: 'Већ на списку',
+    picker: {
+      title: 'Додај активисте',
+      description: 'Изаберите активисте чије акредитације треба наручити.',
+      searchLabel: 'Претрага активиста',
+      searchPlaceholder: 'Претрага по имену, презимену или телефону',
+      empty: 'Нема активиста за ову претрагу.',
+      loadMore: 'Учитај још',
+      addSelected: (n: number) => `Додај (${n})`,
+    },
   },
   /** One message per backend ErrorCode (contract §C2), plus the UNKNOWN fallback. */
   errors: {

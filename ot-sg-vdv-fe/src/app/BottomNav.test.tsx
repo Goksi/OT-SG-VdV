@@ -23,6 +23,7 @@ describe('BottomNav', () => {
     const nav = screen.getByRole('navigation', { name: 'Главна навигација' })
     expect(within(nav).getByRole('link', { name: /Активисти/ })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: /Акције/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /Акредитације/ })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: /Корисници/ })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: /Експорти/ })).not.toBeInTheDocument()
     expect(list).not.toHaveBeenCalled()
@@ -45,12 +46,12 @@ describe('BottomNav', () => {
     expect(within(screen.getByRole('link', { name: /Корисници/ })).queryByText(/\d/)).not.toBeInTheDocument()
   })
 
-  it('adminSeesExportsBetweenActionsAndUsers', async () => {
+  it('adminSeesExportsAfterAccreditationsAndBeforeUsers', async () => {
     const list = vi.spyOn(usersApi, 'list').mockResolvedValue([])
     renderWithProviders(<BottomNav />, { me: admin })
 
     await vi.waitFor(() => expect(list).toHaveBeenCalled())
     const labels = screen.getAllByRole('link').map((l) => l.textContent?.replace(/\d+/g, ''))
-    expect(labels).toEqual(['Активисти', 'Акције', 'Експорти', 'Корисници'])
+    expect(labels).toEqual(['Активисти', 'Акције', 'Акредитације', 'Експорти', 'Корисници'])
   })
 })
