@@ -301,6 +301,9 @@ export const strings = {
       added: 'Активисти су додати',
     },
   },
+  accreditationOrders: {
+    typeInText: { STUDENT: 'студент', CITIZEN: 'грађанин' },
+  },
   /** One message per backend ErrorCode (contract §C2), plus the UNKNOWN fallback. */
   errors: {
     INTERNAL: 'Дошло је до грешке на серверу. Покушајте поново.',
@@ -319,6 +322,7 @@ export const strings = {
     ACTIVIST_NOT_FOUND: 'Неки од изабраних активиста више не постоје.',
     INVALID_USER_TRANSITION: 'Ова промена није могућа за тренутни статус корисника.',
     CANNOT_SUSPEND_ADMIN: 'Администратор не може бити суспендован.',
+    ACCREDITATION_NOT_ORDERABLE: 'Неки од изабраних активиста већ имају наручену акредитацију.',
     UNKNOWN: 'Дошло је до грешке. Покушајте поново.',
   } satisfies Record<ErrorCode | 'UNKNOWN', string>,
   /** One message per backend FieldErrorCode (contract §C2). */
