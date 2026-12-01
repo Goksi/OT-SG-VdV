@@ -67,8 +67,9 @@ be in both shifts. Removal allowed while ACTIVE.
 
 ### Teams (per shift)
 Automatic generation from the shift's sign-ups: target 2 per team; priority 1 mix student+citizen; priority 2 mix
-male+female; odd count → one team of 3; deterministic pure function with unit tests (all-student, all-male, odd counts,
-1 person, 0 people, unbalanced mixes). Regenerate replaces existing teams after confirmation.
+male+female; odd count → one team of 3; randomized pure function (seedable, so unit-testable) with unit tests
+(all-student, all-male, odd counts, 1 person, 0 people, unbalanced mixes). Regenerate replaces existing teams after
+confirmation and draws again (up to 10 times) if it would repeat the current split, so the pairs visibly change.
 Manual reassignment: desktop drag and drop (justify library, React 19), mobile tap-to-move via `vaul` bottom sheet;
 create empty team, delete empty team, move back to "unassigned". Per-team checkboxes "Material given", "Building tag given".
 

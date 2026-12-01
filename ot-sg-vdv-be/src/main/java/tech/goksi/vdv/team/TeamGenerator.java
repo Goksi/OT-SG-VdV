@@ -2,20 +2,26 @@ package tech.goksi.vdv.team;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
+import java.util.random.RandomGenerator;
 import tech.goksi.vdv.activist.ActivistType;
 import tech.goksi.vdv.activist.Gender;
 
-/** Deterministic team generator: maximizes student+citizen pairs first, then male+female pairs. */
+/** Random team generator: maximizes student+citizen pairs first, then male+female pairs. */
 public final class TeamGenerator {
 
   private TeamGenerator() {}
 
   private record Bucket(ActivistType type, Gender gender, Deque<TeamCandidate> queue) {}
 
-  public static List<List<Long>> generate(List<TeamCandidate> in) {
+  /**
+   * Randomly pairs the candidates while keeping the mixing priorities. Input order does not matter: candidates are
+   * put in a canonical order first, so the same {@code random} seed always gives the same teams.
+   */
+  public static List<List<Long>> generate(List<TeamCandidate> in, RandomGenerator random) {
     List<TeamCandidate> sorted =
         in.stream()
             .sorted(
@@ -29,10 +35,10 @@ public final class TeamGenerator {
       return List.of(List.of(sorted.get(0).activistId()));
     }
 
-    Deque<TeamCandidate> sm = bucket(sorted, ActivistType.STUDENT, Gender.MALE);
-    Deque<TeamCandidate> sf = bucket(sorted, ActivistType.STUDENT, Gender.FEMALE);
-    Deque<TeamCandidate> cm = bucket(sorted, ActivistType.CITIZEN, Gender.MALE);
-    Deque<TeamCandidate> cf = bucket(sorted, ActivistType.CITIZEN, Gender.FEMALE);
+    Deque<TeamCandidate> sm = bucket(sorted, ActivistType.STUDENT, Gender.MALE, random);
+    Deque<TeamCandidate> sf = bucket(sorted, ActivistType.STUDENT, Gender.FEMALE, random);
+    Deque<TeamCandidate> cm = bucket(sorted, ActivistType.CITIZEN, Gender.MALE, random);
+    Deque<TeamCandidate> cf = bucket(sorted, ActivistType.CITIZEN, Gender.FEMALE, random);
 
     List<List<TeamCandidate>> teams = new ArrayList<>();
     // Cross-type, mixed gender, then cross-type, same gender.
@@ -56,15 +62,17 @@ public final class TeamGenerator {
     return teams.stream().map(t -> t.stream().map(TeamCandidate::activistId).toList()).toList();
   }
 
+  /** The candidates of one type and gender, in random order. */
   private static Deque<TeamCandidate> bucket(
-      List<TeamCandidate> sorted, ActivistType type, Gender gender) {
-    Deque<TeamCandidate> queue = new ArrayDeque<>();
+      List<TeamCandidate> sorted, ActivistType type, Gender gender, RandomGenerator random) {
+    List<TeamCandidate> matching = new ArrayList<>();
     for (TeamCandidate c : sorted) {
       if (c.type() == type && c.gender() == gender) {
-        queue.add(c);
+        matching.add(c);
       }
     }
-    return queue;
+    Collections.shuffle(matching, random);
+    return new ArrayDeque<>(matching);
   }
 
   /** Pops (a, b) pairs while possible; a and b may be the same queue (needs two members). */
