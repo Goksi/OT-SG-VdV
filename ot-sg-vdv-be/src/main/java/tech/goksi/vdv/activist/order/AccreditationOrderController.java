@@ -35,6 +35,11 @@ public class AccreditationOrderController {
     return service.add(request.activistIds());
   }
 
+  @PostMapping
+  public List<DraftEntry> order(@Valid @RequestBody ActivistIdsRequest request) {
+    return service.order(request.activistIds());
+  }
+
   @DeleteMapping("/draft/{activistId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void remove(@PathVariable long activistId) {

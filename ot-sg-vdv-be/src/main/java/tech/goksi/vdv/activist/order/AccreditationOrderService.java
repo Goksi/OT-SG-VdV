@@ -51,6 +51,18 @@ public class AccreditationOrderService {
     return draft();
   }
 
+  /**
+   * Marks exactly the copied activists ORDERED (those still live and NOT_ORDERED; unknown ids are ignored) and drops
+   * them from the draft. Activists added to the draft after the copy stay in it.
+   */
+  @Transactional
+  public List<DraftEntry> order(List<Long> ids) {
+    Set<Long> distinct = Set.copyOf(ids);
+    activists.markOrdered(distinct, clock.instant());
+    drafts.deleteByActivistIdIn(distinct);
+    return draft();
+  }
+
   /** Idempotent. */
   @Transactional
   public void remove(long activistId) {
