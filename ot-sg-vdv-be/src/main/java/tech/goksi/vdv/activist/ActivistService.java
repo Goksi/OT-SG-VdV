@@ -70,10 +70,13 @@ public class ActivistService {
   public ActivistDetail update(long id, ActivistRequest request) {
     Activist activist = live(id);
     activist.apply(toData(request, id));
+    // Flush first: the UPDATE takes the activist row lock, so a concurrent draft add (which locks it too) has either
+    // committed its row before we drop it below, or sees the new accreditation.
+    Activist saved = save(activist);
     if (request.accreditation() != Accreditation.NOT_ORDERED) {
       orders.dropFromDraft(id);
     }
-    return detail(save(activist));
+    return detail(saved);
   }
 
   /** Live activists matching {@code filter}, sorted by normalized last name, first name, id; size is capped at 100. */
@@ -96,6 +99,7 @@ public class ActivistService {
     // write: a finish in flight has either completed (action no longer ACTIVE, skipped) or waits for us.
     actions.lockActiveByActivistId(id);
     activist.softDelete();
+    repository.flush(); // row lock before dropping the draft row, see update
     orders.dropFromDraft(id);
     // D16: drop the activist from ACTIVE actions only; finished actions keep them (shown as deleted).
     signups.deleteActiveByActivistId(id);

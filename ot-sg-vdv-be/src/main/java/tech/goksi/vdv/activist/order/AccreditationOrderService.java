@@ -33,11 +33,15 @@ public class AccreditationOrderService {
     return drafts.findOrderableDraftActivists().stream().map(DraftEntry::of).toList();
   }
 
-  /** Adds the activists (idempotent). Everything is checked before anything is inserted. */
+  /**
+   * Adds the activists (idempotent). Everything is checked before anything is inserted. The activist rows are locked
+   * for the transaction, so a concurrent accreditation change either commits first (seen here as 409) or waits and
+   * then drops the new draft row.
+   */
   @Transactional
   public List<DraftEntry> add(List<Long> ids) {
     Set<Long> distinct = Set.copyOf(ids);
-    List<Activist> found = activists.findLiveByIdIn(distinct);
+    List<Activist> found = activists.findLiveByIdInForUpdate(distinct);
     if (found.size() != distinct.size()) {
       throw new ApiException(ErrorCode.ACTIVIST_NOT_FOUND);
     }
