@@ -18,6 +18,7 @@ export type ErrorCode =
   | 'ACTIVIST_NOT_FOUND'
   | 'INVALID_USER_TRANSITION'
   | 'CANNOT_SUSPEND_ADMIN'
+  | 'ACCREDITATION_NOT_ORDERABLE'
 
 export type FieldErrorCode = 'REQUIRED' | 'TOO_LONG' | 'EMAIL_INVALID' | 'PHONE_INVALID' | 'OUT_OF_RANGE'
 
@@ -189,4 +190,13 @@ export interface ExportHistoryEntry {
   exportedAt: string
   onlyWithActions: boolean
   succeeded: boolean
+}
+
+/** One activist in the shared accreditation order draft. */
+export interface DraftEntry {
+  activistId: number
+  firstName: string
+  lastName: string
+  facultyOrProfession: string | null
+  type: ActivistType
 }

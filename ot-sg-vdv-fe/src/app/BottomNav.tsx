@@ -1,4 +1,4 @@
-import { CalendarDays, History, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, History, IdCard, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { useIsAdmin } from '@/features/auth/useMe'
 import { usePendingUserCount } from '@/features/users/api'
@@ -15,6 +15,7 @@ export function BottomNav() {
   const items: Item[] = [
     { to: '/aktivisti', label: strings.nav.activists, icon: Users },
     { to: '/akcije', label: strings.nav.actions, icon: CalendarDays },
+    { to: '/akreditacije', label: strings.nav.accreditations, icon: IdCard },
     ...(isAdmin
       ? [
           { to: '/eksporti', label: strings.nav.exports, icon: History },

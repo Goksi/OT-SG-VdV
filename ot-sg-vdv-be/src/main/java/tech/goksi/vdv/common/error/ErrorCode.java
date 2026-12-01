@@ -26,7 +26,8 @@ public enum ErrorCode {
   TEAM_NOT_IN_SHIFT(HttpStatus.BAD_REQUEST, "The team does not belong to this shift."),
   ACTIVIST_NOT_FOUND(HttpStatus.NOT_FOUND, "One or more activists do not exist."),
   INVALID_USER_TRANSITION(HttpStatus.CONFLICT, "The user status does not allow this change."),
-  CANNOT_SUSPEND_ADMIN(HttpStatus.CONFLICT, "Administrators cannot be suspended.");
+  CANNOT_SUSPEND_ADMIN(HttpStatus.CONFLICT, "Administrators cannot be suspended."),
+  ACCREDITATION_NOT_ORDERABLE(HttpStatus.CONFLICT, "One or more activists are not in the NOT_ORDERED state.");
 
   private final HttpStatus status;
   private final String detail;

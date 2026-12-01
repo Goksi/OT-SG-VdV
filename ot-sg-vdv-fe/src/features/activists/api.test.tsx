@@ -12,7 +12,7 @@ function setup() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
-  return { wrapper, invalidate }
+  return { wrapper, invalidate, queryClient }
 }
 
 describe('activist mutations', () => {
@@ -37,5 +37,25 @@ describe('activist mutations', () => {
     result.current.mutate({ id: 7, body: {} as ActivistRequest })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(invalidate.mock.calls.map(([f]) => f?.queryKey)).toContainEqual(queryKeys.actionAll)
+  })
+
+  it('updateInvalidatesAccreditationDraft', async () => {
+    vi.spyOn(activistsApi, 'update').mockResolvedValue({ id: 7 } as ActivistDetail)
+    const { wrapper, queryClient } = setup()
+    queryClient.setQueryData(queryKeys.accreditationDraft, [])
+    const { result } = renderHook(() => useUpdateActivist(), { wrapper })
+    result.current.mutate({ id: 7, body: {} as ActivistRequest })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryState(queryKeys.accreditationDraft)?.isInvalidated).toBe(true)
+  })
+
+  it('deleteInvalidatesAccreditationDraft', async () => {
+    vi.spyOn(activistsApi, 'remove').mockResolvedValue(undefined)
+    const { wrapper, queryClient } = setup()
+    queryClient.setQueryData(queryKeys.accreditationDraft, [])
+    const { result } = renderHook(() => useDeleteActivist(), { wrapper })
+    result.current.mutate(7)
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryState(queryKeys.accreditationDraft)?.isInvalidated).toBe(true)
   })
 })
