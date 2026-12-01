@@ -3,6 +3,7 @@ import { ActionDetailPage } from '@/features/actions/ActionDetailPage'
 import { ActionsPage } from '@/features/actions/ActionsPage'
 import { ActivistDetailPage } from '@/features/activists/ActivistDetailPage'
 import { ActivistsPage } from '@/features/activists/ActivistsPage'
+import { ExportHistoryPage } from '@/features/exports/ExportHistoryPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { PendingPage } from '@/features/auth/PendingPage'
 import { UsersPage } from '@/features/users/UsersPage'
@@ -27,6 +28,14 @@ export const appRoutes: RouteObject[] = [
           { path: '/aktivisti/:id', element: <ActivistDetailPage /> },
           { path: '/akcije', element: <ActionsPage /> },
           { path: '/akcije/:id', element: <ActionDetailPage /> },
+          {
+            path: '/eksporti',
+            element: (
+              <RequireAdmin>
+                <ExportHistoryPage />
+              </RequireAdmin>
+            ),
+          },
           {
             path: '/korisnici',
             element: (

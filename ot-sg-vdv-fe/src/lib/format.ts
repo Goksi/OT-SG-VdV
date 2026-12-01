@@ -13,6 +13,20 @@ const longDateUtc = new Intl.DateTimeFormat('sr-Cyrl-RS', {
   timeZone: 'UTC',
 })
 
+const belgradeDate = new Intl.DateTimeFormat('sr-Cyrl-RS', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Belgrade',
+})
+
+const belgradeTime = new Intl.DateTimeFormat('sr-Cyrl-RS', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Europe/Belgrade',
+})
+
 const PLAIN_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /**
@@ -26,6 +40,15 @@ export function formatDate(iso: string): string {
     return longDateUtc.format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))))
   }
   return longDate.format(new Date(iso))
+}
+
+/**
+ * Belgrade date and time of an ISO instant, whatever the machine's time zone, e.g. "30. новембар 2026. 14:35".
+ * Two formatters joined by a space: a combined one may insert "у" or a comma depending on the ICU version.
+ */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso)
+  return `${belgradeDate.format(date)} ${belgradeTime.format(date)}`
 }
 
 /**

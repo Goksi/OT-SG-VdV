@@ -85,6 +85,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                     .requestMatchers("/api/users/**").hasRole("ADMINISTRATOR")
+                    .requestMatchers("/api/exports/**").hasRole("ADMINISTRATOR")
                     .requestMatchers("/api/activists/**", "/api/actions/**", "/api/shifts/**", "/api/teams/**")
                     .hasRole("COORDINATOR")
                     .anyRequest().denyAll());

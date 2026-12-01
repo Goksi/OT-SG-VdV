@@ -19,16 +19,29 @@ public class ActivistExportController {
       MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
   private final ActivistExportService service;
+  private final ExportHistoryService history;
 
-  public ActivistExportController(ActivistExportService service) {
+  public ActivistExportController(ActivistExportService service, ExportHistoryService history) {
     this.service = service;
+    this.history = history;
   }
 
   @GetMapping
   public ResponseEntity<byte[]> export(
       @AuthenticationPrincipal AppUserPrincipal principal,
       @RequestParam(defaultValue = "false") boolean onlyWithActions) {
-    ActivistExport export = service.export(principal.id(), onlyWithActions);
+    ActivistExport export;
+    try {
+      export = service.export(principal.id(), onlyWithActions);
+    } catch (RuntimeException e) {
+      try {
+        history.record(principal.id(), onlyWithActions, false);
+      } catch (RuntimeException logError) {
+        e.addSuppressed(logError);
+      }
+      throw e;
+    }
+    history.record(principal.id(), onlyWithActions, true);
     return ResponseEntity.ok()
         .contentType(XLSX)
         .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(export.fileName()).build().toString())
