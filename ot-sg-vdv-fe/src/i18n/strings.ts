@@ -315,6 +315,9 @@ export const strings = {
     missingFacultyBody: 'Ови активисти немају унет факултет/професију:',
     acknowledge: 'У реду',
     copyFailed: 'Копирање није успело.',
+    fallbackTitle: 'Копирај списак',
+    fallbackBody: 'Аутоматско копирање није успело. Додирни „Копирај“ да копираш списак.',
+    fallbackCopy: 'Копирај',
     copiedTitle: 'Списак је копиран',
     copiedBody:
       'Акредитације за наручивање су копиране. Пошаљи овај списак Ћесли (tg: @onajcupavi) пре него што наставиш.',

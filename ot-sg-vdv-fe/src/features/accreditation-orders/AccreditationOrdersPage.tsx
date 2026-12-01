@@ -7,6 +7,7 @@ import { ListState } from '@/components/patterns/list-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
 import { strings } from '@/i18n/strings'
 import { errorMessage } from '@/lib/api'
 import type { DraftEntry } from '@/types/api'
@@ -15,6 +16,9 @@ import { AddToOrderSheet } from './AddToOrderSheet'
 import { formatOrderText, missingFaculty } from './order-text'
 
 const s = strings.accreditationOrders
+
+/** Rejects the clipboard text promise when the order is blocked (the UI for that case is already shown). */
+class BlockedOrder extends Error {}
 
 export function AccreditationOrdersPage() {
   const query = useAccreditationDraft()
@@ -25,6 +29,8 @@ export function AccreditationOrdersPage() {
   // Ids from the exact snapshot that was copied; `Послато` orders these, not whatever the cache holds later.
   const [copiedIds, setCopiedIds] = useState<number[] | null>(null)
   const drafted = useMemo(() => new Set((query.data ?? []).map((e) => e.activistId)), [query.data])
+
+  const [fallback, setFallback] = useState<{ text: string; ids: number[] } | null>(null)
 
   const [starting, setStarting] = useState(false)
   const startingRef = useRef(false)
@@ -41,21 +47,52 @@ export function AccreditationOrdersPage() {
     }
   }
 
-  const runOrderFlow = async () => {
+  /** Refetches the draft and shows the UI for the blocking cases. Resolves to the fresh draft, or null when blocked. */
+  const loadSnapshot = async (): Promise<DraftEntry[] | null> => {
     const { data, error } = await query.refetch()
     if (error || !data) {
       toast.error(strings.common.loadError)
-      return
+      return null
     }
     if (data.length === 0) {
       toast.error(s.empty)
-      return
+      return null
     }
     const noFaculty = missingFaculty(data)
     if (noFaculty.length > 0) {
       setMissing(noFaculty.map((e) => `${e.firstName} ${e.lastName}`))
+      return null
+    }
+    return data
+  }
+
+  // Must run synchronously inside the click: WebKit only allows a clipboard write in the user gesture, so on
+  // browsers with ClipboardItem the write starts before the refetch and is fed the text through a promise.
+  const runOrderFlow = async () => {
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      const snapshot = loadSnapshot()
+      const textPromise = snapshot.then((data) => {
+        if (!data) throw new BlockedOrder()
+        return new Blob([formatOrderText(data)], { type: 'text/plain' })
+      })
+      textPromise.catch(() => {})
+      let writeError = false
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': textPromise })])
+      } catch {
+        writeError = true
+      }
+      const data = await snapshot
+      if (!data) return
+      if (writeError) {
+        setFallback({ text: formatOrderText(data), ids: data.map((e) => e.activistId) })
+        return
+      }
+      setCopiedIds(data.map((e) => e.activistId))
       return
     }
+    const data = await loadSnapshot()
+    if (!data) return
     try {
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
       await navigator.clipboard.writeText(formatOrderText(data))
@@ -64,6 +101,18 @@ export function AccreditationOrdersPage() {
       return
     }
     setCopiedIds(data.map((e) => e.activistId))
+  }
+
+  const copyFromFallback = async () => {
+    if (!fallback) return
+    try {
+      await navigator.clipboard.writeText(fallback.text)
+    } catch {
+      toast.error(s.copyFailed)
+      return
+    }
+    setCopiedIds(fallback.ids)
+    setFallback(null)
   }
 
   const confirmSent = () => {
@@ -118,6 +167,24 @@ export function AccreditationOrdersPage() {
           <DialogFooter>
             <Button className="min-h-11" onClick={() => setMissing(null)}>
               {s.acknowledge}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={fallback !== null} onOpenChange={(open) => !open && setFallback(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{s.fallbackTitle}</DialogTitle>
+            <DialogDescription>{s.fallbackBody}</DialogDescription>
+          </DialogHeader>
+          <Textarea readOnly rows={8} value={fallback?.text ?? ''} />
+          <DialogFooter>
+            <Button variant="outline" className="min-h-11" onClick={() => setFallback(null)}>
+              {strings.common.cancel}
+            </Button>
+            <Button className="min-h-11" onClick={() => void copyFromFallback()}>
+              {s.fallbackCopy}
             </Button>
           </DialogFooter>
         </DialogContent>

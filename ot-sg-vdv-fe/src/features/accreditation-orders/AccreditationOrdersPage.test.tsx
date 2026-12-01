@@ -180,4 +180,113 @@ describe('AccreditationOrdersPage', () => {
       expect(draft).toHaveBeenCalledTimes(2)
     })
   })
+
+  describe('ClipboardItem path (iOS/WebKit)', () => {
+    const FALLBACK_BODY = 'Аутоматско копирање није успело. Додирни „Копирај“ да копираш списак.'
+
+    class FakeClipboardItem {
+      items: Record<string, Promise<Blob>>
+      constructor(items: Record<string, Promise<Blob>>) {
+        this.items = items
+      }
+    }
+
+    // The real browser awaits the item's promise inside `write`; so does this stub.
+    const stubWrite = (fail = false) =>
+      vi.fn(async (items: FakeClipboardItem[]) => {
+        const blob = await items[0].items['text/plain']
+        if (fail) throw new Error('denied')
+        return blob
+      })
+
+    const setup = async (initial: DraftEntry[], fresh: DraftEntry[] = initial, failWrite = false) => {
+      vi.stubGlobal('ClipboardItem', FakeClipboardItem)
+      const clipboardWrite = stubWrite(failWrite)
+      Object.defineProperty(navigator.clipboard, 'write', { value: clipboardWrite, configurable: true })
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      const draft = vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValueOnce(initial).mockResolvedValue(fresh)
+      const user = userEvent.setup()
+      renderWithProviders(<AccreditationOrdersPage />, { me: coordinator })
+      await screen.findAllByRole('listitem')
+      return { user, clipboardWrite, writeText, draft }
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(navigator.clipboard, 'write')
+    })
+
+    it('clipboardItemPathCopiesFreshTextInGesture', async () => {
+      const { clipboardWrite } = await setup([ana], [ana, zarko])
+      const button = screen.getByRole('button', { name: 'Наручи' })
+      // A bare DOM click runs the handler synchronously: `write` must already have been called when it returns.
+      act(() => button.click())
+      expect(clipboardWrite).toHaveBeenCalledTimes(1)
+      const [[items]] = clipboardWrite.mock.calls
+      const blob = await items[0].items['text/plain']
+      expect(blob.type).toBe('text/plain')
+      expect(await blob.text()).toBe(formatOrderText([ana, zarko]))
+      expect(await screen.findByRole('button', { name: 'Послато' })).toBeInTheDocument()
+    })
+
+    it('clipboardItemPathMissingFacultyShowsWarningNotFallback', async () => {
+      const { user } = await setup([ana], [{ ...ana, facultyOrProfession: null }])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      expect(await screen.findByText('Наручивање није могуће')).toBeInTheDocument()
+      expect(screen.queryByText(FALLBACK_BODY)).not.toBeInTheDocument()
+      expect(toast.error).not.toHaveBeenCalled()
+    })
+
+    it('clipboardItemPathEmptyDraftShowsEmptyToastOnly', async () => {
+      const { user } = await setup([ana], [])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Нема активиста за наручивање.'))
+      expect(toast.error).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('writeFailureOpensFallbackWithText', async () => {
+      const { user } = await setup([ana], [ana, zarko], true)
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText('Копирај списак')).toBeInTheDocument()
+      expect(within(dialog).getByText(FALLBACK_BODY)).toBeInTheDocument()
+      const area = within(dialog).getByRole('textbox')
+      expect(area).toHaveAttribute('readonly')
+      expect(area).toHaveValue(formatOrderText([ana, zarko]))
+      expect(within(dialog).getByRole('button', { name: 'Копирај' })).toBeInTheDocument()
+      expect(within(dialog).getByRole('button', { name: 'Откажи' })).toBeInTheDocument()
+      expect(toast.error).not.toHaveBeenCalled()
+    })
+
+    it('fallbackCopySucceedsThenPoslatoPopup', async () => {
+      const { user, writeText } = await setup([ana], [ana, zarko], true)
+      const order = vi.spyOn(accreditationOrdersApi, 'order').mockResolvedValue([])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await user.click(await screen.findByRole('button', { name: 'Копирај' }))
+      await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(formatOrderText([ana, zarko])))
+      await user.click(await screen.findByRole('button', { name: 'Послато' }))
+      await vi.waitFor(() => expect(order).toHaveBeenCalledWith([1, 2]))
+      expect(screen.queryByText('Копирај списак')).not.toBeInTheDocument()
+    })
+
+    it('fallbackCopyFailsKeepsDialogAndToasts', async () => {
+      const { user, writeText } = await setup([ana], [ana], true)
+      writeText.mockRejectedValue(new Error('denied'))
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await user.click(await screen.findByRole('button', { name: 'Копирај' }))
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Копирање није успело.'))
+      expect(screen.getByText('Копирај списак')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Послато' })).not.toBeInTheDocument()
+    })
+
+    it('fallbackCancelChangesNothing', async () => {
+      const { user } = await setup([ana], [ana], true)
+      const order = vi.spyOn(accreditationOrdersApi, 'order').mockResolvedValue([])
+      await user.click(screen.getByRole('button', { name: 'Наручи' }))
+      await user.click(await screen.findByRole('button', { name: 'Откажи' }))
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(order).not.toHaveBeenCalled()
+    })
+  })
 })
