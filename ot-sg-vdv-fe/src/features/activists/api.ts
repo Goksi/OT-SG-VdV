@@ -79,10 +79,15 @@ export function useCreateActivist() {
 }
 
 export function useUpdateActivist() {
+  const queryClient = useQueryClient()
   const onSaved = useOnSaved()
   return useMutation({
     mutationFn: ({ id, body }: { id: number; body: ActivistRequest }) => activistsApi.update(id, body),
-    onSuccess: onSaved,
+    onSuccess: (saved) => {
+      onSaved(saved)
+      // Moving off NOT_ORDERED drops the activist from the accreditation draft; name edits show in it.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accreditationDraft })
+    },
   })
 }
 
@@ -96,6 +101,8 @@ export function useDeleteActivist() {
       // The backend drops a deleted activist from active shifts.
       void queryClient.invalidateQueries({ queryKey: queryKeys.actionAll })
       void queryClient.invalidateQueries({ queryKey: queryKeys.actionsAll })
+      // The backend drops a deleted activist from the accreditation draft.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accreditationDraft })
     },
   })
 }

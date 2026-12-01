@@ -13,8 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -176,6 +179,38 @@ class TeamIT {
     assertThat(jdbc.queryForObject("select count(*) from team_member", Integer.class)).isEqualTo(4);
     assertThat(jdbc.queryForObject("select next_team_number from shift where id = ?", Integer.class, shift))
         .isEqualTo(3);
+  }
+
+  private Set<Set<Long>> partitionOf(ResultActions result) throws Exception {
+    Set<Set<Long>> partition = new HashSet<>();
+    for (JsonNode team : teamsOf(result, 0)) {
+      partition.add(team.get("members").valueStream().map(m -> m.get("id").asLong()).collect(Collectors.toSet()));
+    }
+    return partition;
+  }
+
+  @Test
+  void regenerateChangesMembership() throws Exception {
+    long shift = shifts(1).get(0);
+    for (String name : List.of("А", "Б", "В", "Г", "Д", "Ђ", "Е", "Ж")) {
+      signUp(shift, person(name));
+    }
+    Set<Set<Long>> previous = partitionOf(generate(shift).andExpect(status().isOk()));
+    for (int i = 0; i < 5; i++) {
+      Set<Set<Long>> next = partitionOf(generate(shift).andExpect(status().isOk()));
+      assertThat(next).hasSize(4).isNotEqualTo(previous);
+      previous = next;
+    }
+  }
+
+  @Test
+  void regenerateWithOnlyOnePossibleSplitStillSucceeds() throws Exception {
+    long shift = shifts(1).get(0);
+    long a = person("А");
+    long b = person("Б");
+    signUp(shift, a, b);
+    generate(shift).andExpect(status().isOk());
+    assertThat(partitionOf(generate(shift).andExpect(status().isOk()))).containsExactly(Set.of(a, b));
   }
 
   @Test

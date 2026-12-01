@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
+import { AccreditationOrdersPage } from '@/features/accreditation-orders/AccreditationOrdersPage'
 import { ActionDetailPage } from '@/features/actions/ActionDetailPage'
 import { ActionsPage } from '@/features/actions/ActionsPage'
 import { ActivistDetailPage } from '@/features/activists/ActivistDetailPage'
@@ -28,6 +29,7 @@ export const appRoutes: RouteObject[] = [
           { path: '/aktivisti/:id', element: <ActivistDetailPage /> },
           { path: '/akcije', element: <ActionsPage /> },
           { path: '/akcije/:id', element: <ActionDetailPage /> },
+          { path: '/akreditacije', element: <AccreditationOrdersPage /> },
           {
             path: '/eksporti',
             element: (

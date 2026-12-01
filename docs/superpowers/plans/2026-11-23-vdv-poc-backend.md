@@ -126,9 +126,9 @@ Lowercase (`Locale.ROOT`); Cyrillic → Latin: а a, б b, в v, г g, д d, ђ 
 - An activist matched by more than one line stays only at its first `matched` entry.
 - `alreadySignedUp` = the activist already has a sign-up in this shift.
 
-### B3.5 `TeamGenerator.generate(List<TeamCandidate> in): List<List<Long>>`
+### B3.5 `TeamGenerator.generate(List<TeamCandidate> in, RandomGenerator random): List<List<Long>>`
 `record TeamCandidate(long activistId, ActivistType type, Gender gender, String sortKey)`; `sortKey = search_last_name + " " + search_first_name`. Pure Java, no Spring.
-1. Sort by `(sortKey, activistId)`. Split into buckets `SM, SF, CM, CF` (type × gender), each keeping that order.
+1. Sort by `(sortKey, activistId)` (canonical order, so a given seed gives the same teams for any input order). Split into buckets `SM, SF, CM, CF` (type × gender), then shuffle each bucket with `random`.
 2. `n = 0` → `[]`. `n = 1` → `[[a]]`.
 3. Cross-type, mixed gender: pop pairs `(SM, CF)` while both non-empty; then `(SF, CM)`.
 4. Cross-type, same gender: pop `(SM, CM)` while both non-empty; then `(SF, CF)`.

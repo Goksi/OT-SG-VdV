@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import tech.goksi.vdv.activist.ActivistType;
 import tech.goksi.vdv.activist.Gender;
@@ -48,29 +51,37 @@ class TeamGeneratorTest {
     return k.stream().anyMatch(s -> s.endsWith("M")) && k.stream().anyMatch(s -> s.endsWith("F"));
   }
 
+  private static List<List<Long>> gen(List<TeamCandidate> in) {
+    return TeamGenerator.generate(in, new Random(1));
+  }
+
+  private static Set<Set<Long>> partition(List<List<Long>> teams) {
+    return teams.stream().map(Set::copyOf).collect(Collectors.toSet());
+  }
+
   private static List<Integer> sortedSizes(List<List<Long>> teams) {
     return teams.stream().map(List::size).sorted().toList();
   }
 
   @Test
   void zeroPeople() {
-    assertThat(TeamGenerator.generate(List.of())).isEmpty();
+    assertThat(gen(List.of())).isEmpty();
   }
 
   @Test
   void onePerson() {
-    assertThat(TeamGenerator.generate(of("SM"))).containsExactly(List.of(1L));
+    assertThat(gen(of("SM"))).containsExactly(List.of(1L));
   }
 
   @Test
   void twoMixed() {
-    assertThat(TeamGenerator.generate(of("SM", "CF"))).containsExactly(List.of(1L, 2L));
+    assertThat(partition(gen(of("SM", "CF")))).containsExactly(Set.of(1L, 2L));
   }
 
   @Test
   void allStudentsMixGender() {
     List<TeamCandidate> in = of("SM", "SM", "SF", "SF");
-    List<List<Long>> teams = TeamGenerator.generate(in);
+    List<List<Long>> teams = gen(in);
     assertThat(teams).hasSize(2).allSatisfy(t -> {
       assertThat(t).hasSize(2);
       assertThat(hasBothGenders(in, t)).isTrue();
@@ -79,39 +90,39 @@ class TeamGeneratorTest {
 
   @Test
   void allMale() {
-    assertThat(sortedSizes(TeamGenerator.generate(of("SM", "SM", "SM", "SM")))).containsExactly(2, 2);
+    assertThat(sortedSizes(gen(of("SM", "SM", "SM", "SM")))).containsExactly(2, 2);
   }
 
   @Test
   void allMaleOdd() {
-    assertThat(sortedSizes(TeamGenerator.generate(of("SM", "SM", "SM", "SM", "SM"))))
+    assertThat(sortedSizes(gen(of("SM", "SM", "SM", "SM", "SM"))))
         .containsExactly(2, 3);
   }
 
   @Test
   void threePeople() {
-    List<List<Long>> teams = TeamGenerator.generate(of("SM", "SF", "CM"));
+    List<List<Long>> teams = gen(of("SM", "SF", "CM"));
     assertThat(teams).hasSize(1);
     assertThat(teams.get(0)).hasSize(3);
   }
 
   @Test
   void typeMixBeatsGenderMix() {
-    assertThat(TeamGenerator.generate(of("SM", "SF", "CM", "CF")))
-        .containsExactly(List.of(1L, 4L), List.of(2L, 3L));
+    assertThat(partition(gen(of("SM", "SF", "CM", "CF"))))
+        .containsExactlyInAnyOrder(Set.of(1L, 4L), Set.of(2L, 3L));
   }
 
   @Test
   void typeMixWhenGenderCannot() {
     List<TeamCandidate> in = of("SM", "SM", "CM", "CM");
-    List<List<Long>> teams = TeamGenerator.generate(in);
+    List<List<Long>> teams = gen(in);
     assertThat(teams).hasSize(2).allSatisfy(t -> assertThat(hasBothTypes(in, t)).isTrue());
   }
 
   @Test
   void unbalanced() {
     List<TeamCandidate> in = of("SM", "SM", "SM", "SF", "SF", "CF");
-    List<List<Long>> teams = TeamGenerator.generate(in);
+    List<List<Long>> teams = gen(in);
     assertThat(teams).hasSize(3).allSatisfy(t -> {
       assertThat(t).hasSize(2);
       assertThat(hasBothGenders(in, t)).isTrue();
@@ -122,35 +133,49 @@ class TeamGeneratorTest {
   @Test
   void unbalancedOdd() {
     List<TeamCandidate> in = of("SM", "SM", "SM", "SM", "CM");
-    List<List<Long>> teams = TeamGenerator.generate(in);
+    List<List<Long>> teams = gen(in);
     assertThat(sortedSizes(teams)).containsExactly(2, 3);
     assertThat(teams.stream().filter(t -> t.contains(5L))).hasSize(1);
   }
 
   @Test
   void oddLeftoverJoinsBestTeam() {
-    assertThat(TeamGenerator.generate(of("SM", "CF", "SF")))
-        .containsExactly(List.of(1L, 2L, 3L));
+    assertThat(partition(gen(of("SM", "CF", "SF")))).containsExactly(Set.of(1L, 2L, 3L));
   }
 
   @Test
   void oddLeftoverTieGoesToLowestIndexTeam() {
-    // pairs (SM1, CF4) and (SM2, SF5); leftover SM3 gains 0 everywhere
-    assertThat(TeamGenerator.generate(of("SM", "SM", "SM", "CF", "SF")))
-        .containsExactly(List.of(1L, 4L, 3L), List.of(2L, 5L));
+    // pairs (SM, CF4) and (SM, SF5); the leftover SM gains 0 everywhere, so it joins the first team
+    List<List<Long>> teams = gen(of("SM", "SM", "SM", "CF", "SF"));
+    assertThat(teams).hasSize(2);
+    assertThat(teams.get(0)).hasSize(3).contains(4L);
+    assertThat(teams.get(1)).hasSize(2).contains(5L);
   }
 
   @Test
-  void deterministicRegardlessOfInputOrder() {
+  void sameSeedSameOutputRegardlessOfInputOrder() {
     String[] mix = {"SM", "SF", "CM", "CF", "SM", "SM", "CF", "SF", "CM", "SM", "CF"};
     List<TeamCandidate> in = of(mix);
-    List<List<Long>> expected = TeamGenerator.generate(in);
+    List<List<Long>> expected = TeamGenerator.generate(in, new Random(99));
     Random random = new Random(42);
     for (int i = 0; i < 10; i++) {
       List<TeamCandidate> shuffled = new ArrayList<>(in);
       Collections.shuffle(shuffled, random);
-      assertThat(TeamGenerator.generate(shuffled)).isEqualTo(expected);
+      assertThat(TeamGenerator.generate(shuffled, new Random(99))).isEqualTo(expected);
     }
+  }
+
+  @Test
+  void differentDrawsProduceDifferentPairings() {
+    List<TeamCandidate> in = of("SM", "SM", "SM", "SM", "SF", "SF", "SF", "SF");
+    Random random = new Random(5);
+    Set<Set<Set<Long>>> seen = new HashSet<>();
+    for (int i = 0; i < 20; i++) {
+      List<List<Long>> teams = TeamGenerator.generate(in, random);
+      assertThat(teams).hasSize(4).allSatisfy(t -> assertThat(hasBothGenders(in, t)).isTrue());
+      seen.add(partition(teams));
+    }
+    assertThat(seen).hasSizeGreaterThan(1);
   }
 
   @Test
@@ -163,7 +188,7 @@ class TeamGeneratorTest {
         mix[i] = all[random.nextInt(all.length)];
       }
       List<TeamCandidate> in = of(mix);
-      List<List<Long>> teams = TeamGenerator.generate(in);
+      List<List<Long>> teams = gen(in);
 
       List<Long> flat = teams.stream().flatMap(List::stream).toList();
       assertThat(flat).hasSize(n).doesNotHaveDuplicates();

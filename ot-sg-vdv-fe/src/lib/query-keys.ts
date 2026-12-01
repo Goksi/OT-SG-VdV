@@ -19,5 +19,6 @@ export const queryKeys = {
   actionsAll: ['actions'] as const,
   actions: (status: ActionStatus) => ['actions', status] as const,
   actionAll: ['action'] as const,
+  accreditationDraft: ['accreditationDraft'] as const,
   action: (id: number) => ['action', id] as const,
 }
