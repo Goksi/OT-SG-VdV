@@ -130,6 +130,14 @@ class AccreditationOrderIT {
   }
 
   @Test
+  void order_rejectsMoreThan500Ids() throws Exception {
+    Object[] ids = java.util.stream.LongStream.rangeClosed(1, 501).boxed().toArray();
+    order(ids)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
   void order_leavesLaterAdditionsInDraft() throws Exception {
     long a = activist("Ана", "Бабић", "064 111 0001");
     long d = activist("Дара", "Дабић", "064 111 0004");

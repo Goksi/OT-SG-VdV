@@ -165,6 +165,14 @@ class AccreditationDraftIT {
   }
 
   @Test
+  void add_rejectsMoreThan500Ids() throws Exception {
+    Object[] ids = java.util.stream.LongStream.rangeClosed(1, 501).boxed().toArray();
+    add(ids)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
   void remove_dropsRow_andIsIdempotent() throws Exception {
     long a = activist("Ана", "Бабић", "064 111 0002");
     add(a).andExpect(status().isOk());

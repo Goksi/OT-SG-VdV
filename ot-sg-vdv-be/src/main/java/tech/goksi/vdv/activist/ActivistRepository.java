@@ -1,7 +1,7 @@
 package tech.goksi.vdv.activist;
 
-import java.time.Instant;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +16,10 @@ public interface ActivistRepository extends JpaRepository<Activist, Long>, JpaSp
   @Query("select a from Activist a where a.id = :id and a.deletedAt is null")
   Optional<Activist> findLiveById(long id);
 
-  /** Same as {@link #findLiveByIdIn} but row-locks the activists (ordered by id, so concurrent callers cannot deadlock). */
+  /**
+   * Same as {@link #findLiveByIdIn} but row-locks the activists. Locks are taken in id order, which prevents deadlocks
+   * between concurrent {@code add} calls; it does not make other lock orders safe.
+   */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select a from Activist a where a.id in :ids and a.deletedAt is null order by a.id")
   List<Activist> findLiveByIdInForUpdate(Collection<Long> ids);
