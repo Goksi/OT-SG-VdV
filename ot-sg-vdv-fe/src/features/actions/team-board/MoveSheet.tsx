@@ -27,11 +27,11 @@ export function MoveSheet({
       <DrawerContent>
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
-          <DrawerDescription>{strings.actions.board.moveDescription}</DrawerDescription>
+          {!accreditationAction && <DrawerDescription>{strings.actions.board.moveDescription}</DrawerDescription>}
         </DrawerHeader>
-        <div className="flex flex-col gap-2 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          {accreditationAction && (
-            <>
+        {accreditationAction && (
+          <>
+            <div className="flex flex-col gap-4 px-4">
               <Button
                 variant="outline"
                 className="min-h-11"
@@ -41,8 +41,13 @@ export function MoveSheet({
                 {accreditationAction.label}
               </Button>
               <Separator />
-            </>
-          )}
+            </div>
+            <DrawerHeader>
+              <DrawerDescription>{strings.actions.board.moveDescription}</DrawerDescription>
+            </DrawerHeader>
+          </>
+        )}
+        <div className="flex flex-col gap-2 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {targets.map((t) => (
             <Button
               key={t.teamId ?? 'unassigned'}

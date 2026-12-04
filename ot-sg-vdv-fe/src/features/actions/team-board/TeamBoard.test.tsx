@@ -277,9 +277,12 @@ describe('TeamBoard', () => {
       expect(h.onMarkGiven).not.toHaveBeenCalled()
     })
 
-    it('accreditationButtonComesBeforeTeamButtons', async () => {
+    it('accreditationButtonComesBeforeDescriptionAndTeams', async () => {
       const { sheet } = await openSheet({ ...marko, accreditation: 'MADE' })
-      expect(within(sheet).getAllByRole('button')[0]).toHaveAccessibleName('Акредитација дата активисти')
+      const button = within(sheet).getByRole('button', markGiven)
+      expect(within(sheet).getAllByRole('button')[0]).toBe(button)
+      const description = within(sheet).getByText('Изаберите тим у који желите да преместите активисту.')
+      expect(button.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
   })
 })
