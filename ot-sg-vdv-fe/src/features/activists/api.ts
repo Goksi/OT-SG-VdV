@@ -91,6 +91,48 @@ export function useUpdateActivist() {
   })
 }
 
+/** The full-replace PUT body for an activist, with the accreditation overridden. */
+export function toActivistRequest(detail: ActivistDetail, accreditation: Accreditation): ActivistRequest {
+  return {
+    firstName: detail.firstName,
+    lastName: detail.lastName,
+    email: detail.email,
+    phone: detail.phone,
+    trainingCompleted: detail.trainingCompleted,
+    accreditation,
+    whatsappJoined: detail.whatsappJoined,
+    type: detail.type,
+    facultyOrProfession: detail.facultyOrProfession,
+    gender: detail.gender,
+  }
+}
+
+/** The activist's accreditation was no longer MADE when it was re-read, so nothing was changed. */
+export class AccreditationChangedError extends Error {}
+
+/** Marks a MADE accreditation as GIVEN: reads the activist fresh, then PUTs it back with only that field changed. */
+export function useMarkAccreditationGiven() {
+  const queryClient = useQueryClient()
+  const onSaved = useOnSaved()
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const detail = await activistsApi.get(id)
+      if (detail.accreditation !== 'MADE') throw new AccreditationChangedError()
+      return activistsApi.update(id, toActivistRequest(detail, 'GIVEN'))
+    },
+    onSuccess: (saved) => {
+      onSaved(saved)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accreditationDraft })
+    },
+    onError: (error) => {
+      // The board was stale: refresh it so it shows the real state.
+      if (error instanceof AccreditationChangedError) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.actionAll })
+      }
+    },
+  })
+}
+
 export function useDeleteActivist() {
   const queryClient = useQueryClient()
   return useMutation({
