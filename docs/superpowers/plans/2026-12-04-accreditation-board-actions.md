@@ -4,7 +4,7 @@
 
 **Goal:** From the action screen's team board, a coordinator can tap a warned activist and either mark a MADE accreditation as GIVEN (yellow) or put a NOT_ORDERED activist on the shared accreditation order draft (red).
 
-**Architecture:** Frontend-only. The existing tap-to-move bottom sheet (`MoveSheet`) gets one optional accreditation button above the team buttons. `TeamBoard` decides which button (if any) to show; `ShiftPanel` owns the mutations: "given" re-reads the activist and re-saves it through the existing full `PUT /api/activists/{id}`; "add to draft" uses the existing `POST /api/accreditation-orders/draft`.
+**Architecture:** Frontend-only. The existing tap-to-move bottom sheet (`MoveSheet`) gets one optional accreditation button under the name, above the move description. `TeamBoard` decides which button (if any) to show; `ShiftPanel` owns the mutations: "given" re-reads the activist and re-saves it through the existing full `PUT /api/activists/{id}`; "add to draft" uses the existing `POST /api/accreditation-orders/draft`.
 
 **Tech Stack:** React 19 + TypeScript, TanStack Query, shadcn/ui (vaul Drawer), sonner toasts, Vitest + Testing Library. Run everything from `ot-sg-vdv-fe/`.
 
@@ -123,7 +123,7 @@ git commit -m "feat(fe): hook to mark a MADE accreditation as GIVEN"
 - Produces:
   - Strings under `strings.actions.board`:
     `markGiven: 'Акредитација дата активисти'`, `addToOrder: 'Додај акредитацију за наручивање'`, `markedGiven: 'Акредитација је означена као дата.'`, `addedToOrder: 'Активиста је додат на списак за наручивање.'`, `accreditationChanged: 'Стање акредитације се променило. Освежите страницу.'`
-  - `MoveSheet` new optional prop `accreditationAction?: { label: string; disabled: boolean; onClick: () => void }` — rendered as an outline `min-h-11` button first in the button column, followed by a `Separator`, then the team buttons.
+  - `MoveSheet` new optional prop `accreditationAction?: { text: string; label: string; disabled: boolean; onClick: () => void }` — rendered as an outline `min-h-11` button first in the button column, followed by a `Separator`, then the team buttons.
   - `TeamBoard` new props: `drafted: ReadonlySet<number>`, `accreditationBusy: boolean`, `onMarkGiven: (activistId: number) => void`, `onAddToOrder: (activistId: number) => void`.
 
 - [ ] **Step 1: Write the failing tests** (new `describe('accreditation button')` in `TeamBoard.test.tsx`; extend `setup()` with `drafted` (default `new Set()`), `accreditationBusy` (default `false`) and `vi.fn()` handlers `onMarkGiven`, `onAddToOrder`)
@@ -272,10 +272,10 @@ git commit -m "feat(fe): mark accreditation given / add to order from the team b
 - [ ] **Step 2: Add to the end of 8.2:** one sentence that activists can also be added from the team board of an action (link to [6.6](#66-акредитације-у-тимовима)).
 
 - [ ] **Step 3: Take the two screenshots**
-  Start `vdv-backend` and `vdv-frontend` from `.claude/launch.json` (preview tools). The user signs in with Google in the browser pane — do not enter credentials. Set the viewport to 390×844 and capture at 2× so the PNGs are **780×1688**, like the existing ones. Use an ACTIVE action with teams where one member is „Направљена“ and one „Није наручена“ (set via activist edit). Capture the open move sheet for each. Use fake demo names only (e.g. the Марко Марковић / Јелена Јовић style of the tests), never real activists' data.
+  Start `vdv-backend` and `vdv-frontend` from `.claude/launch.json` (preview tools). The user signs in with Google in the browser pane — do not enter credentials. Set the viewport to 390×844 and capture from the Browser pane so the PNGs are **280×605** (the user's choice, instead of 780×1688). Use an ACTIVE action with teams where one member is „Направљена“ and one „Није наручена“ (set via activist edit). Capture the open move sheet for each. Use fake demo names only (e.g. the Марко Марковић / Јелена Јовић style of the tests), never real activists' data.
 
 - [ ] **Step 4: Verify**
-  Run: `file docs/uputstvo/slike/49*.png` → both `780 x 1688`. Open README.md preview: both images render, the anchors `#66-акредитације-у-тимовима` and `#82-додавање-активиста` resolve, and the table of contents needs no change (6.x subsections aren't listed there — check lines 10–20).
+  Run: `file docs/uputstvo/slike/49*.png` → both `280 x 605`. Open README.md preview: both images render, the anchors `#66-акредитације-у-тимовима` and `#82-додавање-активиста` resolve, and the table of contents needs no change (6.x subsections aren't listed there — check lines 10–20).
 
 - [ ] **Step 5: Commit**
 
