@@ -4,8 +4,9 @@ import { strings } from '@/i18n/strings'
 import type { ActivistRef, ShiftView } from '@/types/api'
 import type { TeamPatch } from '../api'
 import { teamLabel } from '../team-label'
+import { accreditationWarning } from './accreditation-warning'
 import { memberName } from './member'
-import { MoveSheet } from './MoveSheet'
+import { MoveSheet, type AccreditationAction } from './MoveSheet'
 import { TeamCard } from './TeamCard'
 import { currentTeamId, teamDropId, UNASSIGNED_ID, useBoardDnd } from './useBoardDnd'
 
@@ -22,6 +23,10 @@ export function TeamBoard({
   deleting = false,
   onMove,
   onDeleteTeam,
+  drafted,
+  accreditationBusy,
+  onMarkGiven,
+  onAddToOrder,
   onPatchTeam,
 }: {
   shift: ShiftView
@@ -31,6 +36,10 @@ export function TeamBoard({
   onMove: (activistId: number, teamId: number | null) => void
   onDeleteTeam: (teamId: number) => void
   onPatchTeam: (teamId: number, patch: TeamPatch) => void
+  drafted: ReadonlySet<number>
+  accreditationBusy: boolean
+  onMarkGiven: (activistId: number) => void
+  onAddToOrder: (activistId: number) => void
 }) {
   // `moving` outlives `open` so the sheet keeps its content while it animates out.
   const [moving, setMoving] = useState<ActivistRef | null>(null)
@@ -52,6 +61,30 @@ export function TeamBoard({
       .map((t) => ({ teamId: t.id as number | null, label: labelOf(t.number) })),
     ...(from === null ? [] : [{ teamId: null, label: b.unassigned }]),
   ]
+
+  const warning = moving && !moving.deleted ? accreditationWarning(moving) : null
+  let accreditationAction: AccreditationAction | undefined
+  if (moving && warning === 'yellow') {
+    accreditationAction = {
+      label: b.markGiven,
+      disabled: accreditationBusy,
+      onClick: () => {
+        onMarkGiven(moving.id)
+        setOpen(false)
+      },
+    }
+  } else if (moving && warning === 'red') {
+    accreditationAction = drafted.has(moving.id)
+      ? { label: strings.accreditationOrders.alreadyOnList, disabled: true, onClick: () => {} }
+      : {
+          label: b.addToOrder,
+          disabled: accreditationBusy,
+          onClick: () => {
+            onAddToOrder(moving.id)
+            setOpen(false)
+          },
+        }
+  }
 
   return (
     <>
@@ -90,6 +123,7 @@ export function TeamBoard({
           onOpenChange={setOpen}
           title={moving ? memberName(moving) : ''}
           targets={targets}
+          accreditationAction={accreditationAction}
           onChoose={(teamId) => {
             if (moving) onMove(moving.id, teamId)
             setOpen(false)

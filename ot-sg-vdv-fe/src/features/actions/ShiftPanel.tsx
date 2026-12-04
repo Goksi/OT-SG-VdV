@@ -132,6 +132,10 @@ export function ShiftPanel({
               onMove={(activistId, teamId) => assign.mutate({ activistId, teamId }, fail)}
               onDeleteTeam={(teamId) => deleteTeam.mutate(teamId, fail)}
               onPatchTeam={(teamId, patch) => patchTeam.mutate({ teamId, patch }, fail)}
+              drafted={new Set()}
+              accreditationBusy={false}
+              onMarkGiven={() => {}}
+              onAddToOrder={() => {}}
             />
           )}
           {!readOnly && (
