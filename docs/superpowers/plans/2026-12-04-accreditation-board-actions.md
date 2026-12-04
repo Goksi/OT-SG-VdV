@@ -10,7 +10,7 @@
 
 **Spec:** No separate spec file. The requirements are the user's request plus the decisions they made while this plan was written (2026-12-04):
 
-1. The button lives **inside the existing move sheet**, **above** the team buttons, separated from them by a divider.
+1. The button lives **inside the existing move sheet**, directly **under the activist's name and above the „Изаберите тим у који желите да преместите активисту.“ text** (and so above the team buttons), separated from that text by a divider. (Changed by the user on 2026-12-04 after seeing it: below the text it read as a move target.)
 2. Yellow (`MADE`) → button **„Акредитација дата активисти“** → accreditation becomes `GIVEN`, by **reusing the full PUT** (GET the activist, send it back with `accreditation: 'GIVEN'`). No backend change.
 3. If the freshly fetched activist is **no longer `MADE`**, do **not** save; show an error toast and refresh the board.
 4. Red (`NOT_ORDERED`) → button **„Додај акредитацију за наручивање“** → activist is added to the accreditation order draft.
