@@ -2,9 +2,19 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { activistsApi } from '@/features/activists/api'
+import { accreditationOrdersApi } from '@/features/accreditation-orders/api'
+import { strings } from '@/i18n/strings'
 import { ApiError } from '@/lib/api'
 import { renderWithProviders } from '@/test/render'
-import type { ActionDetail, ActivistRef, ActivistSummary, MeResponse, ShiftView } from '@/types/api'
+import type {
+  ActionDetail,
+  ActivistDetail,
+  ActivistRef,
+  ActivistSummary,
+  DraftEntry,
+  MeResponse,
+  ShiftView,
+} from '@/types/api'
 import { ActionDetailPage } from './ActionDetailPage'
 import { actionsApi } from './api'
 
@@ -372,6 +382,137 @@ describe('ActionDetailPage', () => {
       expect(screen.queryByRole('button', { name: 'Обриши тим' })).not.toBeInTheDocument()
     })
   })
+  describe('accreditation actions', () => {
+    const member = (accreditation: ActivistRef['accreditation']): ActivistRef => ({ ...marko, accreditation })
+    const board = (accreditation: ActivistRef['accreditation'], status: ActionDetail['status'] = 'ACTIVE') =>
+      action(status === 'ACTIVE' ? {} : { status, finishedAt: '2026-12-05T18:30:00Z' }, [
+        {
+          id: 10,
+          number: 1,
+          signups: [member(accreditation)],
+          teams: [
+            {
+              id: 100,
+              number: 1,
+              materialGiven: false,
+              buildingTagGiven: false,
+              members: [member(accreditation)],
+            },
+          ],
+        },
+      ])
+    const detail = (accreditation: ActivistRef['accreditation']): ActivistDetail => ({
+      ...summary(marko),
+      accreditation,
+      email: null,
+      participations: [],
+    })
+    const draftEntry: DraftEntry = {
+      activistId: 1,
+      firstName: 'Марко',
+      lastName: 'Марковић',
+      facultyOrProfession: null,
+      type: 'STUDENT',
+    }
+    async function openSheet() {
+      const team1 = await screen.findByRole('region', { name: 'Тим 1' })
+      await userEvent.click(within(team1).getByRole('button', { name: /Марко Марковић/ }))
+      return screen.findByRole('dialog')
+    }
+
+    it('markGivenPutsGivenAndToasts', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(board('MADE'))
+      vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValue([])
+      vi.spyOn(activistsApi, 'get').mockResolvedValue(detail('MADE'))
+      const update = vi.spyOn(activistsApi, 'update').mockResolvedValue(detail('GIVEN'))
+      renderPage()
+
+      const sheet = await openSheet()
+      await userEvent.click(
+        within(sheet).getByRole('button', {
+          name: 'Акредитација дата активисти',
+        }),
+      )
+
+      await vi.waitFor(() =>
+        expect(update).toHaveBeenCalledWith(1, expect.objectContaining({ accreditation: 'GIVEN' })),
+      )
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Акредитација је означена као дата.'))
+    })
+
+    it('markGivenStaleStateShowsChangedToast', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(board('MADE'))
+      vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValue([])
+      vi.spyOn(activistsApi, 'get').mockResolvedValue(detail('ORDERED'))
+      const update = vi.spyOn(activistsApi, 'update')
+      renderPage()
+
+      const sheet = await openSheet()
+      await userEvent.click(
+        within(sheet).getByRole('button', {
+          name: 'Акредитација дата активисти',
+        }),
+      )
+
+      await vi.waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith('Стање акредитације се променило. Освежите страницу.'),
+      )
+      expect(update).not.toHaveBeenCalled()
+    })
+
+    it('addToOrderPostsDraftAndToasts', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(board('NOT_ORDERED'))
+      vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValue([])
+      const add = vi.spyOn(accreditationOrdersApi, 'add').mockResolvedValue([draftEntry])
+      renderPage()
+
+      const sheet = await openSheet()
+      await userEvent.click(
+        within(sheet).getByRole('button', {
+          name: 'Додај акредитацију за наручивање',
+        }),
+      )
+
+      await vi.waitFor(() => expect(add).toHaveBeenCalledWith([1]))
+      await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Активиста је додат на списак за наручивање.'))
+    })
+
+    it('draftedMemberShowsAlreadyOnList', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(board('NOT_ORDERED'))
+      vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValue([draftEntry])
+      renderPage()
+
+      const sheet = await openSheet()
+
+      expect(await within(sheet).findByRole('button', { name: 'Већ на списку' })).toBeDisabled()
+    })
+
+    it('addToOrderErrorShowsToast', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(board('NOT_ORDERED'))
+      vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValue([])
+      vi.spyOn(accreditationOrdersApi, 'add').mockRejectedValue(new ApiError(409, 'ACCREDITATION_NOT_ORDERABLE', []))
+      renderPage()
+
+      const sheet = await openSheet()
+      await userEvent.click(
+        within(sheet).getByRole('button', {
+          name: 'Додај акредитацију за наручивање',
+        }),
+      )
+
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(strings.errors.ACCREDITATION_NOT_ORDERABLE))
+    })
+
+    it('finishedActionDoesNotLoadDraft', async () => {
+      vi.spyOn(actionsApi, 'get').mockResolvedValue(board('NOT_ORDERED', 'FINISHED'))
+      const draft = vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValue([])
+      renderPage()
+
+      await screen.findByRole('region', { name: 'Тим 1' })
+      expect(draft).not.toHaveBeenCalled()
+    })
+  })
+
   describe('accreditation legend', () => {
     const legendName = 'Значење ознака акредитације'
     const warned: ActivistRef = { ...marko, accreditation: 'NOT_ORDERED' }
