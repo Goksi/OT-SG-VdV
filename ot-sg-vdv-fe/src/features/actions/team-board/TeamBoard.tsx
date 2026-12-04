@@ -23,11 +23,11 @@ export function TeamBoard({
   deleting = false,
   onMove,
   onDeleteTeam,
+  onPatchTeam,
   drafted,
   accreditationBusy,
   onMarkGiven,
   onAddToOrder,
-  onPatchTeam,
 }: {
   shift: ShiftView
   shiftCount: number

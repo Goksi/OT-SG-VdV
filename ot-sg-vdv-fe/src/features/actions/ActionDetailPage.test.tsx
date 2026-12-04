@@ -382,6 +382,7 @@ describe('ActionDetailPage', () => {
       expect(screen.queryByRole('button', { name: 'Обриши тим' })).not.toBeInTheDocument()
     })
   })
+
   describe('accreditation actions', () => {
     const member = (accreditation: ActivistRef['accreditation']): ActivistRef => ({ ...marko, accreditation })
     const board = (accreditation: ActivistRef['accreditation'], status: ActionDetail['status'] = 'ACTIVE') =>
@@ -501,6 +502,23 @@ describe('ActionDetailPage', () => {
       )
 
       await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(strings.errors.ACCREDITATION_NOT_ORDERABLE))
+    })
+
+    it('addToOrderNotOrderableRefetchesAction', async () => {
+      const get = vi.spyOn(actionsApi, 'get').mockResolvedValue(board('NOT_ORDERED'))
+      vi.spyOn(accreditationOrdersApi, 'draft').mockResolvedValue([])
+      vi.spyOn(accreditationOrdersApi, 'add').mockRejectedValue(new ApiError(409, 'ACCREDITATION_NOT_ORDERABLE', []))
+      renderPage()
+
+      const sheet = await openSheet()
+      const callsBefore = get.mock.calls.length
+      await userEvent.click(
+        within(sheet).getByRole('button', {
+          name: 'Додај акредитацију за наручивање',
+        }),
+      )
+
+      await vi.waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(callsBefore))
     })
 
     it('finishedActionDoesNotLoadDraft', async () => {

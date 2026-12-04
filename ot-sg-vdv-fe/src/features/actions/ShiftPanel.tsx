@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/patterns/confirm-dialog'
@@ -6,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { AccreditationChangedError, useMarkAccreditationGiven } from '@/features/activists/api'
 import { useAccreditationDraft, useAddToDraft } from '@/features/accreditation-orders/api'
 import { strings } from '@/i18n/strings'
-import { errorMessage } from '@/lib/api'
+import { ApiError, errorMessage } from '@/lib/api'
+import { queryKeys } from '@/lib/query-keys'
 import type { ActivistRef, ShiftView } from '@/types/api'
 import { useAssign, useCreateTeam, useDeleteTeam, useGenerateTeams, usePatchTeam, useRemoveSignup } from './api'
 import { PasteImportSheet } from './PasteImportSheet'
@@ -51,6 +53,7 @@ export function ShiftPanel({
   const drafted = new Set(draft.data?.map((e) => e.activistId) ?? [])
   const markGiven = useMarkAccreditationGiven()
   const addToDraft = useAddToDraft()
+  const queryClient = useQueryClient()
   const fail = { onError: (e: unknown) => toast.error(errorMessage(e)) }
 
   const runGenerate = () =>
@@ -148,7 +151,16 @@ export function ShiftPanel({
                 })
               }
               onAddToOrder={(activistId) =>
-                addToDraft.mutate([activistId], { onSuccess: () => toast.success(b.addedToOrder), ...fail })
+                addToDraft.mutate([activistId], {
+                  onSuccess: () => toast.success(b.addedToOrder),
+                  onError: (e) => {
+                    // Ordered/changed elsewhere: refresh the board so the stale red triangle goes away.
+                    if (e instanceof ApiError && e.code === 'ACCREDITATION_NOT_ORDERABLE') {
+                      void queryClient.invalidateQueries({ queryKey: queryKeys.actionAll })
+                    }
+                    toast.error(errorMessage(e))
+                  },
+                })
               }
             />
           )}
