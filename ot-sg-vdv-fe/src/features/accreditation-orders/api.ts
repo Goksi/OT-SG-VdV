@@ -11,8 +11,12 @@ export const accreditationOrdersApi = {
 }
 
 /** Shared draft; default refetch-on-focus stays on so other coordinators' changes show up. */
-export function useAccreditationDraft() {
-  return useQuery({ queryKey: queryKeys.accreditationDraft, queryFn: accreditationOrdersApi.draft })
+export function useAccreditationDraft(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.accreditationDraft,
+    queryFn: accreditationOrdersApi.draft,
+    enabled: options.enabled ?? true,
+  })
 }
 
 export function useAddToDraft() {

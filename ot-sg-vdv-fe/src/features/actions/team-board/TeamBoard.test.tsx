@@ -27,11 +27,30 @@ const shift: ShiftView = {
   ],
 }
 
-function setup(over: { shift?: ShiftView; shiftCount?: number; readOnly?: boolean; deleting?: boolean } = {}) {
+const withMembers = (a: ActivistRef, b: ActivistRef, c: ActivistRef): ShiftView => ({
+  ...shift,
+  signups: [a, b, c],
+  teams: [
+    { ...shift.teams[0]!, members: [a] },
+    { ...shift.teams[1]!, members: [b] },
+    shift.teams[2]!,
+  ],
+})
+
+function setup(over: {
+    shift?: ShiftView
+    shiftCount?: number
+    readOnly?: boolean
+    deleting?: boolean
+    drafted?: ReadonlySet<number>
+    accreditationBusy?: boolean
+  } = {}) {
   const handlers = {
     onMove: vi.fn(),
     onDeleteTeam: vi.fn(),
     onPatchTeam: vi.fn(),
+    onMarkGiven: vi.fn(),
+    onAddToOrder: vi.fn(),
   }
   render(
     <TeamBoard
@@ -39,6 +58,8 @@ function setup(over: { shift?: ShiftView; shiftCount?: number; readOnly?: boolea
       shiftCount={over.shiftCount ?? 1}
       readOnly={over.readOnly ?? false}
       deleting={over.deleting ?? false}
+      drafted={over.drafted ?? new Set()}
+      accreditationBusy={over.accreditationBusy ?? false}
       {...handlers}
     />,
   )
@@ -167,16 +188,6 @@ describe('TeamBoard', () => {
   describe('accreditation warnings', () => {
     const red = { name: 'Акредитација није наручена' }
     const yellow = { name: 'Понети акредитацију' }
-    const withMembers = (a: ActivistRef, b: ActivistRef, c: ActivistRef): ShiftView => ({
-      ...shift,
-      signups: [a, b, c],
-      teams: [
-        { ...shift.teams[0]!, members: [a] },
-        { ...shift.teams[1]!, members: [b] },
-        shift.teams[2]!,
-      ],
-    })
-
     it('teamMembersShowWarningByState', () => {
       setup({ shift: withMembers({ ...marko, accreditation: 'NOT_ORDERED' }, { ...jelena, accreditation: 'MADE' }, petar) })
       expect(within(screen.getByRole('region', { name: 'Тим 1' })).getByRole('img', red)).toBeInTheDocument()
@@ -211,6 +222,74 @@ describe('TeamBoard', () => {
       await userEvent.click(chip(/Марко Марковић/))
       const sheet = await screen.findByRole('dialog', { name: /Марко Марковић/ })
       expect(within(sheet).getByRole('button', { name: 'Тим 2' })).toBeInTheDocument()
+    })
+  })
+
+  describe('accreditation button', () => {
+    const markGiven = { name: 'Акредитација дата активисти' }
+    const addToOrder = { name: 'Додај акредитацију за наручивање' }
+    const openSheet = async (member: ActivistRef) => {
+      const h = setup({ shift: withMembers(member, jelena, petar) })
+      await userEvent.click(chip(/Марко Марковић/))
+      return { h, sheet: await screen.findByRole('dialog') }
+    }
+
+    it('yellowMemberCanMarkGiven', async () => {
+      const { h, sheet } = await openSheet({ ...marko, accreditation: 'MADE' })
+      expect(within(sheet).getByText('Акредитација је направљена, али још није дата активисти.')).toBeInTheDocument()
+      await userEvent.click(within(sheet).getByRole('button', markGiven))
+      expect(h.onMarkGiven).toHaveBeenCalledExactlyOnceWith(1)
+      await vi.waitFor(() => expect(sheet).toHaveAttribute('data-state', 'closed'))
+    })
+
+    it('redMemberCanBeAddedToOrder', async () => {
+      const { h, sheet } = await openSheet({ ...marko, accreditation: 'NOT_ORDERED' })
+      expect(within(sheet).getByText('Акредитација није наручена.')).toBeInTheDocument()
+      await userEvent.click(within(sheet).getByRole('button', addToOrder))
+      expect(h.onAddToOrder).toHaveBeenCalledExactlyOnceWith(1)
+      await vi.waitFor(() => expect(sheet).toHaveAttribute('data-state', 'closed'))
+    })
+
+    it('redMemberAlreadyDraftedShowsDisabledAlreadyOnList', async () => {
+      const h = setup({ shift: withMembers({ ...marko, accreditation: 'NOT_ORDERED' }, jelena, petar), drafted: new Set([1]) })
+      await userEvent.click(chip(/Марко Марковић/))
+      const sheet = await screen.findByRole('dialog')
+      expect(
+        within(sheet).getByText('Акредитација није наручена. Активиста је већ на списку за наручивање.'),
+      ).toBeInTheDocument()
+      expect(within(sheet).getByRole('button', { name: 'Већ на списку' })).toBeDisabled()
+      expect(within(sheet).queryByRole('button', addToOrder)).not.toBeInTheDocument()
+      expect(h.onAddToOrder).not.toHaveBeenCalled()
+    })
+
+    it.each(['ORDERED', 'GIVEN'] as const)('noAccreditationButtonFor%s', async (accreditation) => {
+      const { sheet } = await openSheet({ ...marko, accreditation })
+      expect(within(sheet).queryByRole('button', markGiven)).not.toBeInTheDocument()
+      expect(within(sheet).queryByRole('button', addToOrder)).not.toBeInTheDocument()
+      expect(within(sheet).getByRole('button', { name: 'Тим 2' })).toBeInTheDocument()
+    })
+
+    it('deletedMemberGetsNoAccreditationButton', async () => {
+      const { sheet } = await openSheet({ ...marko, deleted: true, accreditation: 'MADE' })
+      expect(within(sheet).queryByRole('button', markGiven)).not.toBeInTheDocument()
+    })
+
+    it('accreditationButtonDisabledWhileBusy', async () => {
+      const h = setup({ shift: withMembers({ ...marko, accreditation: 'MADE' }, jelena, petar), accreditationBusy: true })
+      await userEvent.click(chip(/Марко Марковић/))
+      const sheet = await screen.findByRole('dialog')
+      expect(within(sheet).getByRole('button', markGiven)).toBeDisabled()
+      expect(h.onMarkGiven).not.toHaveBeenCalled()
+    })
+
+    it('accreditationButtonComesBeforeDescriptionAndTeams', async () => {
+      const { sheet } = await openSheet({ ...marko, accreditation: 'MADE' })
+      const button = within(sheet).getByRole('button', markGiven)
+      expect(within(sheet).getAllByRole('button')[0]).toBe(button)
+      const state = within(sheet).getByText('Акредитација је направљена, али још није дата активисти.')
+      expect(state.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const description = within(sheet).getByText('Изаберите тим у који желите да преместите активисту.')
+      expect(button.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
   })
 })

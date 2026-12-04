@@ -1,10 +1,14 @@
 import { useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/patterns/confirm-dialog'
 import { Button } from '@/components/ui/button'
+import { AccreditationChangedError, useMarkAccreditationGiven } from '@/features/activists/api'
+import { useAccreditationDraft, useAddToDraft } from '@/features/accreditation-orders/api'
 import { strings } from '@/i18n/strings'
-import { errorMessage } from '@/lib/api'
+import { ApiError, errorMessage } from '@/lib/api'
+import { queryKeys } from '@/lib/query-keys'
 import type { ActivistRef, ShiftView } from '@/types/api'
 import { useAssign, useCreateTeam, useDeleteTeam, useGenerateTeams, usePatchTeam, useRemoveSignup } from './api'
 import { PasteImportSheet } from './PasteImportSheet'
@@ -45,6 +49,11 @@ export function ShiftPanel({
   const deleteTeam = useDeleteTeam()
   const hasTeams = shift.teams.length > 0
   const showLegend = !readOnly && hasTeams && shift.signups.some((a) => accreditationWarning(a) !== null)
+  const draft = useAccreditationDraft({ enabled: !readOnly && hasTeams })
+  const drafted = new Set(draft.data?.map((e) => e.activistId) ?? [])
+  const markGiven = useMarkAccreditationGiven()
+  const addToDraft = useAddToDraft()
+  const queryClient = useQueryClient()
   const fail = { onError: (e: unknown) => toast.error(errorMessage(e)) }
 
   const runGenerate = () =>
@@ -132,6 +141,27 @@ export function ShiftPanel({
               onMove={(activistId, teamId) => assign.mutate({ activistId, teamId }, fail)}
               onDeleteTeam={(teamId) => deleteTeam.mutate(teamId, fail)}
               onPatchTeam={(teamId, patch) => patchTeam.mutate({ teamId, patch }, fail)}
+              drafted={drafted}
+              accreditationBusy={markGiven.isPending || addToDraft.isPending}
+              onMarkGiven={(activistId) =>
+                markGiven.mutate(activistId, {
+                  onSuccess: () => toast.success(b.markedGiven),
+                  onError: (e) =>
+                    toast.error(e instanceof AccreditationChangedError ? b.accreditationChanged : errorMessage(e)),
+                })
+              }
+              onAddToOrder={(activistId) =>
+                addToDraft.mutate([activistId], {
+                  onSuccess: () => toast.success(b.addedToOrder),
+                  onError: (e) => {
+                    // Ordered/changed elsewhere: refresh the board so the stale red triangle goes away.
+                    if (e instanceof ApiError && e.code === 'ACCREDITATION_NOT_ORDERABLE') {
+                      void queryClient.invalidateQueries({ queryKey: queryKeys.actionAll })
+                    }
+                    toast.error(errorMessage(e))
+                  },
+                })
+              }
             />
           )}
           {!readOnly && (
