@@ -66,6 +66,7 @@ export function TeamBoard({
   let accreditationAction: AccreditationAction | undefined
   if (moving && warning === 'yellow') {
     accreditationAction = {
+      text: b.accreditationState.yellow,
       label: b.markGiven,
       disabled: accreditationBusy,
       onClick: () => {
@@ -75,8 +76,14 @@ export function TeamBoard({
     }
   } else if (moving && warning === 'red') {
     accreditationAction = drafted.has(moving.id)
-      ? { label: strings.accreditationOrders.alreadyOnList, disabled: true, onClick: () => {} }
+      ? {
+          text: b.accreditationState.redDrafted,
+          label: strings.accreditationOrders.alreadyOnList,
+          disabled: true,
+          onClick: () => {},
+        }
       : {
+          text: b.accreditationState.red,
           label: b.addToOrder,
           disabled: accreditationBusy,
           onClick: () => {

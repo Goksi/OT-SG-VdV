@@ -4,7 +4,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { strings } from '@/i18n/strings'
 
 export type MoveTarget = { teamId: number | null; label: string }
-export type AccreditationAction = { label: string; disabled: boolean; onClick: () => void }
+export type AccreditationAction = { text: string; label: string; disabled: boolean; onClick: () => void }
 
 /** Bottom sheet for tap-to-move: one button per possible destination. */
 export function MoveSheet({
@@ -32,6 +32,7 @@ export function MoveSheet({
         {accreditationAction && (
           <>
             <div className="flex flex-col gap-4 px-4">
+              <p className="text-center text-sm text-muted-foreground">{accreditationAction.text}</p>
               <Button
                 variant="outline"
                 className="min-h-11"

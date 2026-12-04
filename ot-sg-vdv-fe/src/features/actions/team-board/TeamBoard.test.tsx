@@ -236,6 +236,7 @@ describe('TeamBoard', () => {
 
     it('yellowMemberCanMarkGiven', async () => {
       const { h, sheet } = await openSheet({ ...marko, accreditation: 'MADE' })
+      expect(within(sheet).getByText('Акредитација је направљена, али још није дата активисти.')).toBeInTheDocument()
       await userEvent.click(within(sheet).getByRole('button', markGiven))
       expect(h.onMarkGiven).toHaveBeenCalledExactlyOnceWith(1)
       await vi.waitFor(() => expect(sheet).toHaveAttribute('data-state', 'closed'))
@@ -243,6 +244,7 @@ describe('TeamBoard', () => {
 
     it('redMemberCanBeAddedToOrder', async () => {
       const { h, sheet } = await openSheet({ ...marko, accreditation: 'NOT_ORDERED' })
+      expect(within(sheet).getByText('Акредитација није наручена.')).toBeInTheDocument()
       await userEvent.click(within(sheet).getByRole('button', addToOrder))
       expect(h.onAddToOrder).toHaveBeenCalledExactlyOnceWith(1)
       await vi.waitFor(() => expect(sheet).toHaveAttribute('data-state', 'closed'))
@@ -252,6 +254,9 @@ describe('TeamBoard', () => {
       const h = setup({ shift: withMembers({ ...marko, accreditation: 'NOT_ORDERED' }, jelena, petar), drafted: new Set([1]) })
       await userEvent.click(chip(/Марко Марковић/))
       const sheet = await screen.findByRole('dialog')
+      expect(
+        within(sheet).getByText('Акредитација није наручена. Активиста је већ на списку за наручивање.'),
+      ).toBeInTheDocument()
       expect(within(sheet).getByRole('button', { name: 'Већ на списку' })).toBeDisabled()
       expect(within(sheet).queryByRole('button', addToOrder)).not.toBeInTheDocument()
       expect(h.onAddToOrder).not.toHaveBeenCalled()
@@ -281,6 +286,8 @@ describe('TeamBoard', () => {
       const { sheet } = await openSheet({ ...marko, accreditation: 'MADE' })
       const button = within(sheet).getByRole('button', markGiven)
       expect(within(sheet).getAllByRole('button')[0]).toBe(button)
+      const state = within(sheet).getByText('Акредитација је направљена, али још није дата активисти.')
+      expect(state.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       const description = within(sheet).getByText('Изаберите тим у који желите да преместите активисту.')
       expect(button.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
