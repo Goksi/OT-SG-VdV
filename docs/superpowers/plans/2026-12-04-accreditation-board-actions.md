@@ -17,6 +17,7 @@
 5. A red activist **already on the draft** shows a **disabled „Већ на списку“** instead (same text as the order page).
 6. Clicking acts **at once** (no confirm dialog): the sheet closes and a success toast appears.
 7. Success toasts: GIVEN → **„Акредитација је означена као дата.“**; draft → **„Активиста је додат на списак за наручивање.“**
+8. Above the accreditation button, a short muted state sentence (user choice 2026-12-04): yellow „Акредитација је направљена, али још није дата активисти.“; red „Акредитација није наручена.“; red already on the draft „Акредитација није наручена. Активиста је већ на списку за наручивање.“
 
 ## Global Constraints
 
