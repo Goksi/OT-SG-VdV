@@ -1,6 +1,6 @@
 # No service publishes a host port. Nginx Proxy Manager (on the external "nginx-proxy" network)
 # routes /api/ -> ot-sg-vdv-backend:8080 and everything else -> ot-sg-vdv-frontend:80.
-# See deploy/nginx-proxy-manager/README.md. Local development: docker-compose.dev.yml.
+# Local development: docker-compose.dev.yml.
 # Service names equal the container names: Compose also registers each service name as a DNS alias
 # on every network, so a generic name like "backend" would collide with other stacks on nginx-proxy.
 name: ot-sg-vdv

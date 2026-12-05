@@ -2,11 +2,20 @@ name: Deploy to Raspberry Pi
 
 # Builds arm64 images, pushes them to private GHCR and swaps them into the running
 # ot-sg-vdv stack on the Raspberry Pi (SSH through a Cloudflare tunnel).
-# One-time setup (Pi user, Cloudflare Access, secrets): deploy/rpi/README.md
+# Runs on pushes to main that touch app code or runtime config, or by hand ("Run workflow") from main.
 
 on:
   push:
     branches: [main]
+    # Changes outside these paths (docs, READMEs, other workflows) don't deploy; use "Run workflow" on main to deploy anyway.
+    paths:
+      - "ot-sg-vdv-be/**"
+      - "ot-sg-vdv-fe/**"
+      - "docker-compose.yml"
+      - "deploy/rpi/deploy.sh"
+      - "deploy/rpi/write-env.sh"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,6 +38,13 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
+      # Manual runs can pick any branch; only main may reach the Pi.
+      - name: Refuse to deploy anything but main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Deploy runs only from main (this run is on $GITHUB_REF)"
+          exit 1
+
       - uses: actions/checkout@v5
 
       - id: tag
