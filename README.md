@@ -1,4 +1,4 @@
-<p align="center"><b>Српски</b> | <a href="README.en.md">English</a></p>
+**Српски** | [English](README.en.md)
 
 <p align="center">
   <img src="ot-sg-vdv-fe/src/assets/ssg-logo-red.png" alt="Студенти Старог града" width="220">

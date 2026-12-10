@@ -1,4 +1,4 @@
-<p align="center"><a href="README.md">Српски</a> | <b>English</b></p>
+[Српски](README.md) | **English**
 
 <p align="center">
   <img src="ot-sg-vdv-fe/src/assets/ssg-logo-red.png" alt="Students of Stari Grad" width="220">
