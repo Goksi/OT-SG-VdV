@@ -23,30 +23,36 @@
     .markdown-body table tr { background: #0d1117; border-top-color: #30363d; }
     .markdown-body table tr:nth-child(2n) { background: #151b23; }
     .markdown-body table th, .markdown-body table td { border-color: #3d444d; }
-    .markdown-body img { background: transparent; }
     .border-gray-light { border-color: #30363d !important; }
     .text-gray { color: #9198a1 !important; }
 
     /* Rouge syntax highlighting (GitHub dark colors) */
+    .highlight { background: #161b22; }
     .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .cp { color: #9198a1; }
-    .highlight .k, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kt, .highlight .o, .highlight .ow { color: #ff7b72; }
-    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sc, .highlight .sd, .highlight .se, .highlight .sh, .highlight .si, .highlight .sx, .highlight .sr { color: #a5d6ff; }
-    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il, .highlight .kc { color: #79c0ff; }
-    .highlight .nf, .highlight .fm, .highlight .nc, .highlight .ne { color: #d2a8ff; }
+    .highlight .k, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kt, .highlight .kv, .highlight .o, .highlight .ow { color: #ff7b72; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sc, .highlight .sd, .highlight .se, .highlight .sh, .highlight .si, .highlight .sx, .highlight .sr, .highlight .ss { color: #a5d6ff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .mb, .highlight .mx, .highlight .il, .highlight .kc { color: #79c0ff; }
+    .highlight .nf, .highlight .fm, .highlight .nc, .highlight .ne, .highlight .nd { color: #d2a8ff; }
     .highlight .nt { color: #7ee787; }
-    .highlight .na, .highlight .nb, .highlight .bp, .highlight .no, .highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .nx { color: #79c0ff; }
+    .highlight .na, .highlight .nb, .highlight .bp, .highlight .no, .highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .nx, .highlight .nl, .highlight .ni { color: #79c0ff; }
     .highlight .nn { color: #e6edf3; }
     .highlight .err { color: #ffa198; background: transparent; }
     .highlight .gd { color: #ffa198; background: #490202; }
     .highlight .gi { color: #7ee787; background: #04260f; }
+    .highlight .gr, .highlight .gt { color: #ffa198; }
+    .highlight .ge { color: inherit; }
+    .highlight .gp, .highlight .go, .highlight .gu, .highlight .gh { color: #9198a1; }
   }
 </style>
 <script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  // Pinned so a new Mermaid release can't change the diagrams unreviewed.
+  const MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
 
   const render = async () => {
     const blocks = document.querySelectorAll("pre > code.language-mermaid");
     if (blocks.length === 0) return;
+    // Load Mermaid only on pages that have diagrams.
+    const { default: mermaid } = await import(MERMAID_URL);
     blocks.forEach((code) => {
       const div = document.createElement("div");
       div.className = "mermaid";
