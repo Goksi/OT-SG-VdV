@@ -1,5 +1,7 @@
 # OT-SG-VdV — *backend*
 
+**Српски** | [English](README.en.md)
+
 **Садржај**
 
 1. [Преглед](#1-преглед)
@@ -14,7 +16,7 @@
 10. [Грешке](#10-грешке)
 11. [Конкурентност и закључавање](#11-конкурентност-и-закључавање)
 12. [Тестови](#12-тестови)
-13. [Верзија апликације и Docker *image*](#13-верзија-апликације-и-docker-image)
+13. [Верзија апликације](#13-верзија-апликације)
 
 ---
 
@@ -138,7 +140,7 @@ ot-sg-vdv-be/
 | `JWT_SECRET` | `app.jwt.secret` | да | Тајна за HS256 потпис сесије. **Најмање 32 бајта**, иначе апликација не стартује (`IllegalStateException`). Генерисање: `openssl rand -base64 48`. |
 | `APP_SESSION_COOKIE_SECURE` | `app.session.cookie-secure` | не (`true`) | `Secure` атрибут сесијског *cookie*-ја. |
 | `APP_SESSION_TTL` | `app.session.ttl` | не (`7d`) | Трајање сесије (JWT `exp` и `Max-Age` *cookie*-ја). |
-| `BUILD_NUMBER` | `application.version` | не (`develop`) | Верзија у тренутку *build*-а (видите [13](#13-верзија-апликације-и-docker-image)). |
+| `BUILD_NUMBER` | `application.version` | не (`develop`) | Верзија у тренутку *build*-а (видите [13](#13-верзија-апликације)). |
 
 Остала подешавања у [`application.properties`](src/main/resources/application.properties):
 

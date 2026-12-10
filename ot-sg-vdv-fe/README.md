@@ -1,5 +1,7 @@
 # OT-SG-VdV — *frontend*
 
+**Српски** | [English](README.en.md)
+
 **Садржај**
 
 1. [Преглед](#1-преглед)
