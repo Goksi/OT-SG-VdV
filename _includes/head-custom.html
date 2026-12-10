@@ -1,0 +1,72 @@
+<!--
+  Included in <head> by the GitHub Pages Primer theme (pages-themes/primer).
+  1. Dark mode that follows the visitor's system setting (prefers-color-scheme).
+  2. Mermaid diagrams: Jekyll renders ```mermaid fences as plain code blocks,
+     so this turns them into rendered diagrams in the browser.
+-->
+<meta name="color-scheme" content="light dark">
+<style>
+  .mermaid { text-align: center; margin-bottom: 16px; }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    .markdown-body { color: #e6edf3; }
+    .markdown-body a { color: #4493f8; }
+    .markdown-body h1, .markdown-body h2 { border-bottom-color: #30363d; }
+    .markdown-body h6 { color: #9198a1; }
+    .markdown-body hr { background-color: #30363d; }
+    .markdown-body blockquote { color: #9198a1; border-left-color: #30363d; }
+    .markdown-body code, .markdown-body tt { background: rgba(110, 118, 129, 0.4); color: inherit; }
+    .markdown-body pre, .markdown-body .highlight pre { background: #161b22; color: #e6edf3; }
+    .markdown-body pre code { background: transparent; }
+    .markdown-body kbd { background: #161b22; color: #e6edf3; border-color: #3d444d; box-shadow: inset 0 -1px 0 #3d444d; }
+    .markdown-body table tr { background: #0d1117; border-top-color: #30363d; }
+    .markdown-body table tr:nth-child(2n) { background: #151b23; }
+    .markdown-body table th, .markdown-body table td { border-color: #3d444d; }
+    .border-gray-light { border-color: #30363d !important; }
+    .text-gray { color: #9198a1 !important; }
+
+    /* Rouge syntax highlighting (GitHub dark colors) */
+    .highlight { background: #161b22; }
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .cp { color: #9198a1; }
+    .highlight .k, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kt, .highlight .kv, .highlight .o, .highlight .ow { color: #ff7b72; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sc, .highlight .sd, .highlight .se, .highlight .sh, .highlight .si, .highlight .sx, .highlight .sr, .highlight .ss { color: #a5d6ff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .mb, .highlight .mx, .highlight .il, .highlight .kc { color: #79c0ff; }
+    .highlight .nf, .highlight .fm, .highlight .nc, .highlight .ne, .highlight .nd { color: #d2a8ff; }
+    .highlight .nt { color: #7ee787; }
+    .highlight .na, .highlight .nb, .highlight .bp, .highlight .no, .highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .nx, .highlight .nl, .highlight .ni { color: #79c0ff; }
+    .highlight .nn { color: #e6edf3; }
+    .highlight .err { color: #ffa198; background: transparent; }
+    .highlight .gd { color: #ffa198; background: #490202; }
+    .highlight .gi { color: #7ee787; background: #04260f; }
+    .highlight .gr, .highlight .gt { color: #ffa198; }
+    .highlight .ge { color: inherit; }
+    .highlight .gp, .highlight .go, .highlight .gu, .highlight .gh { color: #9198a1; }
+  }
+</style>
+<script type="module">
+  // Pinned so a new Mermaid release can't change the diagrams unreviewed.
+  const MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+
+  const render = async () => {
+    const blocks = document.querySelectorAll("pre > code.language-mermaid");
+    if (blocks.length === 0) return;
+    // Load Mermaid only on pages that have diagrams.
+    const { default: mermaid } = await import(MERMAID_URL);
+    blocks.forEach((code) => {
+      const div = document.createElement("div");
+      div.className = "mermaid";
+      div.textContent = code.textContent;
+      code.parentElement.replaceWith(div);
+    });
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    await mermaid.run({ querySelector: ".mermaid" });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", render);
+  } else {
+    render();
+  }
+</script>
